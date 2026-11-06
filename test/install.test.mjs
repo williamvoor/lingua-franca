@@ -145,3 +145,14 @@ test('C10 install code writes only under the injected home', () => {
   assert.throws(() => apply(plan(items), { home }), /outside/);
   assert.ok(!fs.existsSync(outside));
 });
+
+test('C6 link-skills handles ~/.claude/skills aliased to ~/.agents/skills', () => {
+  const home = tmpHome(), root = fakeRoot(PACKAGE_ROOT);
+  fs.mkdirSync(path.join(home, '.agents', 'skills'), { recursive: true });
+  fs.mkdirSync(path.join(home, '.claude'));
+  fs.symlinkSync(path.join(home, '.agents', 'skills'), path.join(home, '.claude', 'skills'));
+  const r = run(main, ['link-skills'], { home, root });
+  assert.equal(r.code, 0, r.err);
+  for (const s of SKILLS) assert.equal(fs.readlinkSync(path.join(home, '.agents', 'skills', s)), path.join(root, 'skills', s));
+  assert.deepEqual(backups(home), []);
+});

@@ -15,6 +15,13 @@ const EXPECTED = {
   debugger: { tools: 'Read, Write, Edit, Glob, Grep, Bash, NotebookEdit', model: 'opus', effort: 'high' },
 };
 
+const COPILOT_TOOLS = {
+  scout: ['read', 'execute'],
+  researcher: ['read', 'search', 'execute', 'web'],
+  refuter: ['read', 'search', 'execute'],
+  debugger: ['read', 'edit', 'search', 'execute'],
+};
+
 test('C13 SKILL.md references every role file, and each parses and renders', () => {
   const dir = path.join(PACKAGE_ROOT, 'skills', 'agent-delegation');
   const skill = fs.readFileSync(path.join(dir, 'SKILL.md'), 'utf8');
@@ -28,7 +35,6 @@ test('C13 SKILL.md references every role file, and each parses and renders', () 
     const t = parseToml(TARGETS.codex.render(role));
     assert.equal(t.developer_instructions, role.body);
     const p = parseFrontmatter(TARGETS.copilot.render(role));
-    assert.ok(Array.isArray(p.data.tools));
-    if (role.name !== 'debugger') assert.ok(!p.data.tools.includes('edit'), `${role.name} is read-only`);
+    assert.deepEqual(p.data.tools, COPILOT_TOOLS[role.name]);
   }
 });

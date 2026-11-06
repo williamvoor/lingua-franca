@@ -48,6 +48,9 @@ export function plan(items) {
 export function apply(actions, { home, dryRun = false, log = () => {}, backupDir = backupRoot(home) }) {
   for (const a of actions) {
     assertUnder(home, a.target);
+    // Reclassify right before acting: an earlier action may have changed this path,
+    // e.g. when two destination directories are aliases of each other.
+    if (!dryRun) a.state = classify(a.target, a.want);
     if (a.state === 'current') { log(`skip     ${a.target} (up to date)`); continue; }
     if (a.state === 'differing') {
       const dest = path.join(backupDir, a.dir.replaceAll('/', '_'), a.name);

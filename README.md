@@ -40,6 +40,8 @@ Files this tool owns that already exist and differ are moved to `~/.lingua-franc
 
 Without the agent definitions, `agent-delegation` still works: it reads the role files in its own folder and briefs a generic sub-agent, or runs the role inline.
 
+> Not yet verified on each harness: how the model finds the skill's folder, and how it notices that a named agent is missing.
+
 ## Roles
 
 | Agent | Claude model | Copilot tools | Use for |

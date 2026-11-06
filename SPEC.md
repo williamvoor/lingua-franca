@@ -131,6 +131,9 @@ Before release, check this list by hand with a one-off diff against upstream (`.
 - `build` writes to `./dist/` of the current directory. `install-agents --link` builds into the clone's `dist/`, except under `--dry-run`, which builds nothing.
 - `skills/domain-modeling/ADR-FORMAT.md` is also derived (unmodified) and is listed in the NOTICEs. Diffing against `../skills` showed `grilling` also replaces upstream's "Word each question so \"yes\" accepts your recommended answer." with the AskUserQuestion paragraph.
 - The CLI's `main()` takes `home` and `root` as parameters and returns an exit code, so tests run it against a temporary home and a fake package root.
+- `apply` reclassifies each target immediately before acting on it, so aliased destination directories (`~/.claude/skills` → `~/.agents/skills`) work in one run. A broken destination-directory symlink is refused with a clear message.
+- Policy: directory symlinks inside home that point outside it (dotfile managers) are followed. The guard in Behavior 10 and C10 is lexical, on the target path under `HOME`. This is deliberate.
+- Deferred (refuter MINORs): empty frontmatter gives a "missing frontmatter" message; `--link` leaves stale files in `dist/`; C10 has no full-CLI outside-home test; cross-volume backup `rename` (EXDEV) is untested.
 
 ## Test command
 

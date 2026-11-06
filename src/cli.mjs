@@ -94,7 +94,8 @@ function linkSkills(opts, { home, root, log }) {
     let st = null;
     try { st = fs.lstatSync(d); } catch {}
     if (st?.isSymbolicLink()) {
-      const real = fs.realpathSync(d);
+      let real;
+      try { real = fs.realpathSync(d); } catch { throw new Error(`${d} is a broken symlink; fix or remove it first`); }
       if (real === realRoot || real.startsWith(realRoot + path.sep)) {
         throw new Error(`${d} is a symlink into this repo; refusing`);
       }
