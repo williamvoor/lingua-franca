@@ -1,6 +1,6 @@
 # SPEC: restructure into `lingua-franca`, a harness-neutral skills repo
 
-Status: proposed, revision 2. Amended after the plan refutation. Nothing is built yet.
+Status: built, revision 3. Amended during the build (see "Build amendments").
 
 ## Goal
 
@@ -117,11 +117,20 @@ Before release, check this list by hand with a one-off diff against upstream (`.
 - [UNVERIFIED] Gemini CLI, Cursor and OpenCode read `~/.agents/skills`. Docs only; none of them is installed here.
 - [UNVERIFIED] Copilot follows symlinked skill and agent files. Copilot treats `tools: [read, search]` as having no write path. Settle by hand after install.
 - [UNVERIFIED] How the model locates its skill folder to read `roles/`, and how it tells that a named agent is missing, in each harness. Settle by hand on each harness.
-- [UNVERIFIED, conflicting] Whether Codex agent files can set `sandbox_mode`. The docs read via WebFetch say no, but the refuter recalls otherwise. Re-check the raw page before the README states the limitation. If they can, give the Codex read-only roles `sandbox_mode = "read-only"`.
+- [Settled from docs, not by a run] Codex agent files cannot set `sandbox_mode`: learn.chatgpt.com/docs/agent-configuration/subagents says `sandbox_mode`, `approval_policy` and others do not override the parent. The README states the limitation. Codex `codex:` blocks stay empty.
 - [UNVERIFIED] Codex `features.shell_tool = false` leaves no file-write path. Not used yet.
 - [UNVERIFIED] Codex agent TOML fields (`name`, `description`, `developer_instructions`) are verified from docs only, not by a real run.
 - Duplicate risk: skills.sh's Copilot target is `~/.copilot/skills`, and Copilot also reads `~/.agents/skills`. Some harnesses also read `~/.claude/skills`. `link-skills` writes to both `~/.agents/skills` and `~/.claude/skills`, so duplicates are possible. Settle with a `/skills` listing per harness.
 - [UNVERIFIED] Whether `npx skills update` writes through a symlink that points into the repo.
+
+## Build amendments
+
+- `codex:` blocks are empty for all four roles, so Codex agents inherit everything (see the settled `sandbox_mode` item).
+- Copilot `tools`: scout `[read, execute]`, researcher `[read, search, execute, web]`, refuter `[read, search, execute]`, debugger `[read, edit, search, execute]`.
+- A `codex:` block may not set `name`, `description` or `developer_instructions`; rendering throws.
+- `build` writes to `./dist/` of the current directory. `install-agents --link` builds into the clone's `dist/`, except under `--dry-run`, which builds nothing.
+- `skills/domain-modeling/ADR-FORMAT.md` is also derived (unmodified) and is listed in the NOTICEs. Diffing against `../skills` showed `grilling` also replaces upstream's "Word each question so \"yes\" accepts your recommended answer." with the AskUserQuestion paragraph.
+- The CLI's `main()` takes `home` and `root` as parameters and returns an exit code, so tests run it against a temporary home and a fake package root.
 
 ## Test command
 

@@ -9,17 +9,30 @@ disable-model-invocation: true
 You are the **orchestrator and the builder**: you plan, write specs, delegate, read
 reports, make the judgment calls, implement the change, and integrate. You do not do
 bulk searching or bulk reading yourself — you read the files you are changing, and
-delegate everything else. The subagents ship with this plugin. This skill
-defines who does what, in what order, and what a handoff must contain.
+delegate everything else. This skill defines who does what, in what order, and what a
+handoff must contain.
 
 ## Roles
 
-| Agent        | Model  | Use for                                                     |
-| ------------ | ------ | ----------------------------------------------------------- |
-| `scout`      | haiku  | Where is X? Find files, symbols, call sites, references.     |
-| `researcher` | sonnet | What is true about X? Read docs/source, report facts.        |
-| `refuter`    | sonnet | Adversarially review your diff. Reruns tests itself.         |
-| `debugger`   | opus   | Root-cause a bug that survived two ordinary fix attempts.    |
+| Agent        | Tier (Claude model) | Use for                                                |
+| ------------ | ------------------- | ------------------------------------------------------ |
+| `scout`      | cheap (haiku)       | Where is X? Find files, symbols, call sites, references. |
+| `researcher` | mid (sonnet)        | What is true about X? Read docs/source, report facts.  |
+| `refuter`    | mid (sonnet)        | Adversarially review your diff. Reruns tests itself.   |
+| `debugger`   | top (opus)          | Root-cause a bug that survived two ordinary fix attempts. |
+
+Model choices apply on Claude Code only. On Codex and Copilot CLI the agents inherit
+the session's model. Codex cannot restrict an agent's tools or sandbox, so there every
+role can edit files. On Copilot CLI the read-only roles have no edit tool, but any role
+with shell access can still write files through it.
+
+### When the named agents are missing
+
+Each role's brief is in `roles/<role>.md`, next to this file: `roles/scout.md`,
+`roles/researcher.md`, `roles/refuter.md` and `roles/debugger.md`. If the harness has no
+agent with the role's name, read that file, ignore its frontmatter, and start a generic
+sub-agent with the body as the first part of its brief. If the harness has no
+sub-agents at all, run the role yourself, inline, following the same file.
 
 Implementation is yours. Do not delegate it.
 
@@ -48,7 +61,7 @@ by the next agent at that agent's price.
 2. **Establish facts** — `researcher`. Route by what the question is about:
    - *About this codebase* (conventions, wiring, our own contracts) → run **after** the
      scout and paste its locations into the brief. Otherwise the researcher repeats the
-     same search at sonnet prices, and does it worse.
+     same search at a higher tier's price, and does it worse.
    - *About the outside world* (library behavior, version semantics, third-party API
      contracts) → independent of the scout. Dispatch both at once.
 3. **Spec** — you write it, before you write any code. The spec is the contract the
@@ -100,7 +113,7 @@ finding in exactly one bucket:
 `PASS-WITH-NOTES` never triggers a round on its own; you triage the notes.
 
 **Fresh refuters re-read everything and find new things** → **resume, don't respawn.**
-Send the re-review to the same refuter with `SendMessage`. The refuter's independence
+Send the re-review to the same refuter session, if your harness lets you message a running or finished agent. The refuter's independence
 matters against your framing, not against its own earlier review. If it cannot be
 resumed, dispatch a new one in re-review mode with the previous findings and the fix
 delta — not the whole task.

@@ -1,0 +1,36 @@
+# AGENTS.md
+
+Guidance for coding agents working in this repository.
+
+## What this repo is
+
+`lingua-franca`: skills and agent definitions for coding agents, written once and installed into any harness. Read `CONTEXT.md` for the vocabulary (Harness, Skill, Role, Agent definition, Shared skills directory), `SPEC.md` for the current plan and `docs/adr/` for decisions.
+
+- `skills/<name>/SKILL.md`: one folder per skill, with its reference files and its `NOTICE.md` beside it.
+- `skills/agent-delegation/roles/<role>.md`: the canonical role files. Frontmatter holds `name`, `description` and one block of native fields per harness (`claude:`, `codex:`, `copilot:`); the body is the prompt.
+- `bin/`, `src/`: the Node CLI that renders roles into agent definitions and installs them.
+
+## Commands
+
+```sh
+npm install
+npm test                                            # node --test "test/**/*.test.mjs"
+node bin/lingua-franca.mjs build                    # render agents into ./dist/
+node bin/lingua-franca.mjs install-agents --dry-run
+node bin/lingua-franca.mjs link-skills --dry-run    # dev: symlink skills into ~/.agents/skills and ~/.claude/skills
+```
+
+Run `npm test` after any change to skills, roles or the CLI.
+
+## Lessons
+
+- **Use model aliases for Claude** (`opus`, `sonnet`, `haiku`), never exact model IDs. Leave Codex and Copilot models unset so they inherit.
+- **A field absent from a harness block is not emitted.** Add a field only where that harness supports it.
+- **Codex cannot restrict an agent's tools or sandbox.** Its agent files ignore `sandbox_mode`; agents inherit the parent session. Don't pretend otherwise in docs.
+- **Don't point skills at user paths** like `~/.claude/agents/`; other harnesses and other users won't have them. Refer to files relative to the skill folder.
+- **Respect upstream licences.** Several skills derive from `mattpocock/skills` (MIT). Each derived skill folder keeps its own `NOTICE.md`, because skill installers copy only skill folders, and the root `NOTICE.md` lists every derived file and its modifications. Keep the credit in the README. Check the licence of any third-party skill before adding it.
+- **`agents/openai.yaml` is OpenAI Codex metadata.** Keep `policy.allow_implicit_invocation` in step with `disable-model-invocation` in `SKILL.md` (a test checks this).
+- **There are two `ADR-FORMAT.md` files** (`agent-delegation` and `domain-modeling`), and they differ. Change them together or merge them on purpose.
+- **`AskUserQuestion` fits only discrete choices** (at most 4 questions per call, 2–4 options each). Keep a markdown fallback for open-ended questions and harnesses without the tool.
+- **Releases are git tags** (`vX.Y.Z`), matching `version` in `package.json`. No npm publish.
+- **macOS and Linux only.**

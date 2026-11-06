@@ -1,7 +1,6 @@
 # Attribution
 
-`grilling`, `grill-with-docs` and `domain-modeling` are derived from
-[mattpocock/skills](https://github.com/mattpocock/skills), used under the MIT License:
+Files in this folder marked below are derived from [mattpocock/skills](https://github.com/mattpocock/skills), used under the MIT License:
 
 > MIT License
 >
@@ -13,4 +12,7 @@
 >
 > THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-Modifications: `grilling` asks rounds via the `AskUserQuestion` tool when they fit it.
+## Derived files and modifications
+
+- `SKILL.md`: the sentence "Word each question so \"yes\" accepts your recommended answer." is replaced by a paragraph about asking rounds with the `AskUserQuestion` tool; "with a fresh context window" is removed.
+- `agents/openai.yaml`: unmodified.

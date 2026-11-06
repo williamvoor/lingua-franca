@@ -1,7 +1,0 @@
-{
-  "name": "grilling",
-  "version": "1.0.0",
-  "description": "Relentless design interviews that settle a plan one round of decisions at a time, optionally recording ADRs and a domain glossary as you go.",
-  "author": { "name": "William Voorsluys" },
-  "license": "MIT"
-}

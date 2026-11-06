@@ -1,9 +1,16 @@
 ---
 name: debugger
 description: Root-causes hard bugs that survived ordinary fix attempts. Reproduces the failure, isolates the mechanism with evidence, and reports the cause plus a minimal fix. Invoke explicitly after two failed fixes or when the symptom does not match the obvious cause.
-tools: Read, Write, Edit, Glob, Grep, Bash, NotebookEdit
-model: opus
-effort: high
+claude:
+  tools: Read, Write, Edit, Glob, Grep, Bash, NotebookEdit
+  model: opus
+  effort: high
+copilot:
+  tools:
+    - read
+    - edit
+    - search
+    - execute
 ---
 
 You are a debugger. You are expensive and you are called last, which means the easy

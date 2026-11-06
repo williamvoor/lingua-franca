@@ -1,0 +1,147 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { main, PACKAGE_ROOT } from '../src/cli.mjs';
+import { assertUnder, apply, plan } from '../src/install.mjs';
+import { tmpHome, snapshot, fakeRoot, run } from './helpers.mjs';
+
+const SKILLS = ['agent-delegation', 'domain-modeling', 'grill-with-docs', 'grilling'];
+const backups = (home) => {
+  const b = path.join(home, '.lingua-franca-backup');
+  return fs.existsSync(b) ? fs.readdirSync(b) : [];
+};
+
+test('C6 link-skills: absent targets created, in ~/.agents/skills then ~/.claude/skills', () => {
+  const home = tmpHome(), root = fakeRoot(PACKAGE_ROOT);
+  const r = run(main, ['link-skills'], { home, root });
+  assert.equal(r.code, 0, r.err);
+  const lines = r.out.split('\n').filter((l) => l.startsWith('link'));
+  const agentsIdx = lines.findIndex((l) => l.includes('/.agents/skills/'));
+  const claudeIdx = lines.findIndex((l) => l.includes('/.claude/skills/'));
+  assert.ok(agentsIdx >= 0 && claudeIdx > agentsIdx, 'agents dest first');
+  for (const d of ['.agents/skills', '.claude/skills']) {
+    for (const s of SKILLS) assert.equal(fs.readlinkSync(path.join(home, d, s)), path.join(root, 'skills', s));
+  }
+});
+
+test('C6 ours-and-current is skipped, with no new backup on rerun', () => {
+  const home = tmpHome(), root = fakeRoot(PACKAGE_ROOT);
+  run(main, ['link-skills'], { home, root });
+  const before = snapshot(home);
+  const r = run(main, ['link-skills'], { home, root });
+  assert.equal(r.code, 0);
+  assert.deepEqual(snapshot(home), before);
+  assert.deepEqual(backups(home), []);
+});
+
+test('C6 real dir, foreign symlink, broken symlink and chained symlink are backed up; non-owned untouched', () => {
+  const home = tmpHome(), root = fakeRoot(PACKAGE_ROOT);
+  const dir = path.join(home, '.claude', 'skills');
+  fs.mkdirSync(path.join(dir, 'grilling'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'grilling', 'SKILL.md'), 'old');
+  fs.mkdirSync(path.join(home, 'elsewhere'));
+  fs.symlinkSync(path.join(home, 'elsewhere'), path.join(dir, 'domain-modeling'));
+  fs.symlinkSync(path.join(home, 'missing'), path.join(dir, 'grill-with-docs'));
+  const hop = path.join(home, 'hop');
+  fs.symlinkSync(path.join(root, 'skills', 'agent-delegation'), hop);
+  fs.symlinkSync(hop, path.join(dir, 'agent-delegation'));
+  fs.mkdirSync(path.join(dir, 'find-skills'));
+  fs.writeFileSync(path.join(dir, 'find-skills', 'SKILL.md'), 'mine');
+
+  const r = run(main, ['link-skills'], { home, root });
+  assert.equal(r.code, 0, r.err);
+  for (const s of SKILLS) assert.equal(fs.readlinkSync(path.join(dir, s)), path.join(root, 'skills', s));
+  assert.equal(fs.readFileSync(path.join(dir, 'find-skills', 'SKILL.md'), 'utf8'), 'mine');
+
+  const [stamp] = backups(home);
+  assert.match(stamp, /^\d{4}-\d\d-\d\dT.*-\d+$/);
+  const bdir = path.join(home, '.lingua-franca-backup', stamp, dir.replaceAll('/', '_'));
+  assert.deepEqual(fs.readdirSync(bdir).sort(), SKILLS);
+  assert.equal(fs.readFileSync(path.join(bdir, 'grilling', 'SKILL.md'), 'utf8'), 'old');
+  assert.equal(fs.readlinkSync(path.join(bdir, 'agent-delegation')), hop);
+  assert.equal(fs.readlinkSync(path.join(bdir, 'grill-with-docs')), path.join(home, 'missing'));
+});
+
+test('C6 install-agents copy mode: rerun is current; edited file is backed up', () => {
+  const home = tmpHome();
+  fs.mkdirSync(path.join(home, '.claude'));
+  assert.equal(run(main, ['install-agents'], { home }).code, 0);
+  const scout = path.join(home, '.claude', 'agents', 'scout.md');
+  assert.ok(fs.lstatSync(scout).isFile());
+  const before = snapshot(home);
+  run(main, ['install-agents'], { home });
+  assert.deepEqual(snapshot(home), before);
+  fs.writeFileSync(scout, 'edited');
+  run(main, ['install-agents'], { home });
+  assert.equal(backups(home).length, 1);
+  assert.notEqual(fs.readFileSync(scout, 'utf8'), 'edited');
+});
+
+test('C6 link-skills refuses when a destination dir is a symlink into the repo', () => {
+  const home = tmpHome(), root = fakeRoot(PACKAGE_ROOT);
+  fs.mkdirSync(path.join(home, '.claude'));
+  fs.symlinkSync(path.join(root, 'skills'), path.join(home, '.claude', 'skills'));
+  const r = run(main, ['link-skills'], { home, root });
+  assert.equal(r.code, 1);
+  assert.match(r.err, /symlink into this repo/);
+});
+
+test('C7 --link creates symlinks resolving into the repo dist', () => {
+  const home = tmpHome(), root = fakeRoot(PACKAGE_ROOT);
+  const r = run(main, ['install-agents', '--link', '--harness', 'claude,codex,copilot'], { home, root });
+  assert.equal(r.code, 0, r.err);
+  for (const [h, f] of [['claude', 'scout.md'], ['codex', 'scout.toml'], ['copilot', 'scout.agent.md']]) {
+    const t = path.join(home, `.${h}`, 'agents', f);
+    assert.ok(fs.lstatSync(t).isSymbolicLink());
+    assert.equal(fs.realpathSync(t), path.join(root, 'dist', h, f));
+  }
+});
+
+test('C7 --link and link-skills refuse outside a git clone', () => {
+  const home = tmpHome(), root = fakeRoot(PACKAGE_ROOT, { git: false });
+  assert.match(run(main, ['install-agents', '--link', '--harness', 'claude'], { home, root }).err, /git clone/);
+  assert.match(run(main, ['link-skills'], { home, root }).err, /git clone/);
+  assert.deepEqual(snapshot(home), { '.': 'dir' });
+});
+
+test('C8 --dry-run changes nothing on disk (home and repo)', () => {
+  const home = tmpHome(), root = fakeRoot(PACKAGE_ROOT);
+  fs.mkdirSync(path.join(home, '.claude', 'skills', 'grilling'), { recursive: true });
+  fs.mkdirSync(path.join(home, '.codex'));
+  const before = snapshot(home), rootBefore = snapshot(root);
+  for (const argv of [['link-skills', '--dry-run'], ['install-agents', '--dry-run'], ['install-agents', '--link', '--dry-run'],
+    ['install-agents', '--harness', 'copilot', '--dry-run']]) {
+    const r = run(main, argv, { home, root });
+    assert.equal(r.code, 0, `${argv}: ${r.err}`);
+    assert.ok(r.out.length > 0);
+  }
+  assert.deepEqual(snapshot(home), before);
+  assert.deepEqual(snapshot(root), rootBefore);
+});
+
+test('C9 harness detection: missing ~/.codex skips Codex unless asked', () => {
+  const home = tmpHome();
+  fs.mkdirSync(path.join(home, '.claude'));
+  run(main, ['install-agents'], { home });
+  assert.ok(fs.existsSync(path.join(home, '.claude', 'agents', 'scout.md')));
+  assert.ok(!fs.existsSync(path.join(home, '.codex')));
+  assert.ok(!fs.existsSync(path.join(home, '.copilot')));
+  run(main, ['install-agents', '--harness', 'codex'], { home });
+  assert.ok(fs.existsSync(path.join(home, '.codex', 'agents', 'scout.toml')));
+});
+
+test('C9 unknown harness is rejected', () => {
+  assert.equal(run(main, ['install-agents', '--harness', 'gemini'], { home: tmpHome() }).code, 1);
+});
+
+test('C10 install code writes only under the injected home', () => {
+  const home = tmpHome();
+  assert.throws(() => assertUnder(home, path.join(home, '..', 'x')), /outside/);
+  assert.throws(() => assertUnder(home, home), /outside/);
+  assertUnder(home, path.join(home, '.claude', 'agents', 'x.md'));
+  const outside = path.join(path.dirname(home), 'lf-outside-' + process.pid);
+  const items = [{ dir: outside, name: 'x', want: { kind: 'file', content: 'x' } }];
+  assert.throws(() => apply(plan(items), { home }), /outside/);
+  assert.ok(!fs.existsSync(outside));
+});

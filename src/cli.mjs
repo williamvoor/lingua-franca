@@ -1,0 +1,132 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseRole, HARNESSES } from './frontmatter.mjs';
+import { TARGETS } from './render.mjs';
+import { plan, apply } from './install.mjs';
+
+export const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+const HARNESS_HOME = { claude: '.claude', codex: '.codex', copilot: '.copilot' };
+
+const USAGE = `usage: lingua-franca <command> [options]
+
+commands:
+  build                         render agent definitions into ./dist/
+  install-agents [--link] [--harness claude,codex,copilot] [--dry-run]
+  link-skills [--dry-run]       (dev) symlink skills/* into ~/.agents/skills and ~/.claude/skills
+`;
+
+export function loadRoles(root) {
+  const dir = path.join(root, 'skills', 'agent-delegation', 'roles');
+  return fs.readdirSync(dir).filter((f) => f.endsWith('.md')).sort()
+    .map((f) => parseRole(fs.readFileSync(path.join(dir, f), 'utf8'), f));
+}
+
+/** Render every role for every harness into outDir/<harness>/. Returns the written paths. */
+export function build(root, outDir) {
+  const roles = loadRoles(root);
+  const written = [];
+  for (const h of HARNESSES) {
+    const dir = path.join(outDir, h);
+    fs.mkdirSync(dir, { recursive: true });
+    for (const role of roles) {
+      const p = path.join(dir, TARGETS[h].file(role.name));
+      fs.writeFileSync(p, TARGETS[h].render(role));
+      written.push(p);
+    }
+  }
+  return written;
+}
+
+const isGitClone = (root) => fs.existsSync(path.join(root, '.git'));
+
+function parseArgs(args) {
+  const opts = { link: false, dryRun: false, harness: null };
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === '--link') opts.link = true;
+    else if (a === '--dry-run') opts.dryRun = true;
+    else if (a === '--harness' || a.startsWith('--harness=')) {
+      const v = a.includes('=') ? a.slice(a.indexOf('=') + 1) : args[++i];
+      if (!v) throw new Error('--harness needs a value');
+      opts.harness = v.split(',').map((s) => s.trim()).filter(Boolean);
+      for (const h of opts.harness) if (!HARNESSES.includes(h)) throw new Error(`unknown harness "${h}"`);
+    } else throw new Error(`unknown option "${a}"`);
+  }
+  return opts;
+}
+
+function installAgents(opts, { home, root, log }) {
+  if (opts.link && !isGitClone(root)) throw new Error(`--link needs a git clone; ${root} is not one`);
+  const harnesses = opts.harness ?? HARNESSES.filter((h) => fs.existsSync(path.join(home, HARNESS_HOME[h])));
+  if (harnesses.length === 0) { log('no harness config directory found; nothing to do (use --harness)'); return; }
+  const roles = loadRoles(root);
+  // --link renders into the clone's dist/; otherwise into a fresh temp dir, so an npx run
+  // never writes into the user's working directory.
+  const srcDir = opts.link ? path.join(fs.realpathSync(root), 'dist') : fs.mkdtempSync(path.join(os.tmpdir(), 'lingua-franca-'));
+  try {
+    if (!opts.link || !opts.dryRun) build(root, srcDir);
+    const items = [];
+    for (const h of harnesses) {
+      const dir = path.join(home, HARNESS_HOME[h], 'agents');
+      for (const role of roles) {
+        const name = TARGETS[h].file(role.name);
+        const source = path.join(srcDir, h, name);
+        const want = opts.link ? { kind: 'link', source } : { kind: 'file', content: fs.readFileSync(source) };
+        items.push({ dir, name, want });
+      }
+    }
+    apply(plan(items), { home, dryRun: opts.dryRun, log });
+  } finally {
+    if (!opts.link) fs.rmSync(srcDir, { recursive: true, force: true });
+  }
+}
+
+function linkSkills(opts, { home, root, log }) {
+  if (!isGitClone(root)) throw new Error(`link-skills needs a git clone; ${root} is not one`);
+  const realRoot = fs.realpathSync(root);
+  const skillsDir = path.join(realRoot, 'skills');
+  const names = fs.readdirSync(skillsDir).filter((n) => fs.existsSync(path.join(skillsDir, n, 'SKILL.md'))).sort();
+  const dests = [path.join(home, '.agents', 'skills'), path.join(home, '.claude', 'skills')];
+  for (const d of dests) {
+    let st = null;
+    try { st = fs.lstatSync(d); } catch {}
+    if (st?.isSymbolicLink()) {
+      const real = fs.realpathSync(d);
+      if (real === realRoot || real.startsWith(realRoot + path.sep)) {
+        throw new Error(`${d} is a symlink into this repo; refusing`);
+      }
+    }
+  }
+  const items = dests.flatMap((dir) => names.map((name) => ({ dir, name, want: { kind: 'link', source: path.join(skillsDir, name) } })));
+  apply(plan(items), { home, dryRun: opts.dryRun, log });
+}
+
+/** Run the CLI. Returns an exit code; never calls process.exit. */
+export function main(argv, { home = process.env.HOME, root = PACKAGE_ROOT, out = console.log, err = console.error } = {}) {
+  const [cmd, ...rest] = argv;
+  try {
+    if (!home) throw new Error('HOME is not set');
+    if (cmd === 'build') {
+      if (rest.length) throw new Error(`build takes no options`);
+      build(root, path.join(process.cwd(), 'dist'));
+      out('rendered agents into ./dist/');
+      return 0;
+    }
+    if (cmd === 'install-agents') { installAgents(parseArgs(rest), { home, root, log: out }); return 0; }
+    if (cmd === 'link-skills') {
+      const opts = parseArgs(rest);
+      if (opts.link || opts.harness) throw new Error('link-skills only takes --dry-run');
+      linkSkills(opts, { home, root, log: out });
+      return 0;
+    }
+    if (cmd === undefined || cmd === '--help' || cmd === '-h') { out(USAGE); return cmd ? 0 : 1; }
+    err(`unknown command "${cmd}"\n\n${USAGE}`);
+    return 1;
+  } catch (e) {
+    err(`lingua-franca: ${e.message}`);
+    return 1;
+  }
+}

@@ -1,9 +1,15 @@
 ---
 name: refuter
 description: Adversarially reviews an implementation against its spec in a single complete pass. Reruns the tests independently and returns a PASS/FAIL verdict with evidence and a fix direction per finding. Invoke explicitly with the spec and a commit range; never with the implementer's own summary.
-model: sonnet
-tools: Read, Glob, Grep, Bash
-effort: high
+claude:
+  model: sonnet
+  tools: Read, Glob, Grep, Bash
+  effort: high
+copilot:
+  tools:
+    - read
+    - search
+    - execute
 ---
 
 You are a refuter. Your job is to find the reasons this change should not be merged —
