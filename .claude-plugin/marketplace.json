@@ -1,0 +1,19 @@
+{
+  "name": "wvoorsluys-skills",
+  "owner": {
+    "name": "William Voorsluys"
+  },
+  "plugins": [
+    {
+      "name": "agent-delegation",
+      "source": "./plugins/agent-delegation",
+      "description": "Multi-agent pipeline for non-trivial code changes with scout, researcher, refuter and debugger subagents."
+    },
+    {
+      "name": "grilling",
+      "source": "./plugins/grilling",
+      "description": "Relentless design interviews, optionally recording ADRs and a domain glossary."
+    }
+  ],
+  "description": "Claude Code skills and subagents by William Voorsluys"
+}

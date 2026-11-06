@@ -1,0 +1,128 @@
+# SPEC: restructure into `lingua-franca`, a harness-neutral skills repo
+
+Status: proposed, revision 2. Amended after the plan refutation. Nothing is built yet.
+
+## Goal
+
+Skills and agent definitions are written once. The skills install into Claude Code, Codex and Copilot CLI. Gemini CLI, Cursor and OpenCode should pick them up from the shared skills directory [UNVERIFIED, see Known unknowns]. Agent definitions are rendered for Claude Code, Codex and Copilot CLI only. The repo is public on GitHub as `lingua-franca`. Only macOS and Linux are supported.
+
+## Step 0 (before any change)
+
+Commit the current tree as the baseline. The repo has no commits yet, and the plan deletes `plugins/`.
+
+## Files
+
+| Path | Change |
+|---|---|
+| `plugins/`, `.claude-plugin/` | Remove after step 0. The content of `plugins/agent-delegation/README.md` (usage, role table) moves into the root README |
+| `skills/{grilling,grill-with-docs,domain-modeling}/` | Move here from `plugins/grilling/skills/*`, keeping their `agents/openai.yaml` |
+| `skills/agent-delegation/` | Move here from `plugins/agent-delegation/skills/agent-delegation/`. Add `agents/openai.yaml` with `policy.allow_implicit_invocation: false` to match `disable-model-invocation: true` |
+| `skills/agent-delegation/roles/{scout,researcher,refuter,debugger}.md` | Canonical role files. Their content comes from `plugins/agent-delegation/agents/*.md`, reshaped as in Behavior 3. Claude tools, model aliases and other fields stay unchanged |
+| `skills/agent-delegation/SKILL.md` | Add the missing-agents fallback (Behavior 8). Drop "ship with this plugin". Make the wording harness-neutral (no `SendMessage` and no `~/.claude` paths). The role table names model tiers per harness honestly |
+| `skills/{grilling,grill-with-docs,domain-modeling}/NOTICE.md`, `skills/agent-delegation/NOTICE.md` | Per-folder notice with Matt Pocock's MIT copyright and permission text, plus the file's own modifications (see Licence) |
+| `NOTICE.md` (root) | Lists every derived file and its real modifications. States that the root `LICENSE` covers everything else |
+| `bin/lingua-franca.mjs`, `src/*.mjs`, `package.json` | Node CLI. `package.json` declares `bin`, `files` (`bin`, `src`, `skills`, `NOTICE.md`), `engines.node >= 22`, and the `yaml` dependency |
+| `test/*.test.mjs` | `node:test` suites |
+| `AGENTS.md` | The repo guide, adapted from today's `CLAUDE.md`. Plugin-only lessons are removed. The licence/NOTICE/README-credit lesson and "use model aliases" are kept |
+| `CLAUDE.md` | Contains only `@AGENTS.md` |
+| `README.md` | Per-harness install, credit to mattpocock/skills, supported platforms, the role table, and the tool-restriction caveat. Each install claim is gated on its Known-unknown being settled |
+| `.gitignore` | Add `dist/` and `node_modules/` |
+| `CONTEXT.md`, `docs/adr/0001-*.md`, `docs/adr/0002-*.md` | Already written. Align terms (Role and Agent definition) |
+
+## Behavior
+
+1. **Skill layout.** Each skill lives at `skills/<name>/SKILL.md`, with its reference files and its `NOTICE.md` beside it.
+2. **Public skills install:** `npx skills add wvoorsluys/lingua-franca -g`. Our CLI does not install skills for public users.
+3. **Role file.** YAML frontmatter with `name` and `description` (required), then optional `claude:`, `codex:` and `copilot:` maps of native fields. The body is the prompt. Parsing and emitting use the `yaml` package.
+4. **Rendering.** Each role renders to three files:
+   - `claude/<name>.md`: YAML frontmatter with `name`, `description` and the `claude:` fields, then the body.
+   - `codex/<name>.toml`: `name`, `description` and `developer_instructions` (the body) first, then the scalar `codex:` fields, then any table-valued `codex:` fields.
+   - `copilot/<name>.agent.md`: YAML frontmatter with `name`, `description` and the `copilot:` fields, then the body.
+
+   Fields absent from a harness block are not emitted. `build` writes to `./dist/`. `install-agents` renders into a fresh temporary directory, so an `npx` run never writes to the user's working directory.
+5. **Tool restriction across harnesses.**
+   - Claude roles keep their existing `tools:` lists.
+   - Copilot roles get `tools:` lists that match Claude's, using Copilot aliases. For example, scout gets `[read, execute]` and researcher gets `[read, search, execute, web]`. Read-only roles never get `edit`.
+   - Codex cannot restrict an agent's tools or sandbox per agent, so Codex roles inherit the parent session. This limitation is documented in SKILL.md and the README.
+   - On Copilot, any role that keeps `execute` can still write files through the shell. This is also documented.
+6. **`lingua-franca install-agents [--link] [--harness claude,codex,copilot] [--dry-run]`.**
+   - Writes to `~/.claude/agents`, `~/.codex/agents` and `~/.copilot/agents`.
+   - If `--harness` is omitted, a harness is installed only when its config directory (`~/.claude`, `~/.codex` or `~/.copilot`) already exists. The `agents/` subdirectory is created if it is missing.
+   - `--link` runs `build` into the clone's `./dist/` and symlinks to those files, instead of using the temporary render. It refuses to run unless the package root is a git clone.
+   - `--dry-run` prints planned actions and changes nothing.
+7. **`lingua-franca link-skills [--dry-run]`** (dev only). Symlinks each `skills/<name>` into `~/.agents/skills/<name>`, then `~/.claude/skills/<name>`, in that order. It refuses to run unless the package root is a git clone, and refuses if either destination directory is itself a symlink into the repo.
+8. **Missing agents.** When a named agent is not available, `agent-delegation` reads `roles/<role>.md` and starts a generic sub-agent with the role body as its brief (the frontmatter is ignored). If the harness has no sub-agents, the role runs inline.
+9. **Target classification.** Uses `lstat`, and resolves symlinks fully before comparing paths. Each target falls into one of four cases:
+   - **Absent:** create it.
+   - **Ours and current:** skip, with no backup. "Ours and current" means a symlink whose one-hop `readlink` target is the expected absolute repo path, or a regular file byte-identical to the render. A chained symlink counts as differing, even if it resolves into the repo.
+   - **Foreign or differing:** a real file or directory, a symlink resolving elsewhere, or a broken symlink. Move it to `~/.lingua-franca-backup/<ISO timestamp + pid>/<destination dir with / replaced by _>/<name>`, then create the new target.
+   - **Name not owned by this repo:** never touched.
+10. **Home directory.** It is resolved once from `HOME` and passed to all install code as a parameter. `CLAUDE_CONFIG_DIR` and `CODEX_HOME` are ignored for now, and this is documented.
+11. **Running without npm:** `npx github:wvoorsluys/lingua-franca <command>[#vX.Y.Z]`.
+
+## Licence
+
+`grilling`, `grill-with-docs` and `domain-modeling` (including `CONTEXT-FORMAT.md`, renamed from upstream `GLOSSARY-FORMAT.md`, and the three `openai.yaml` files) derive from mattpocock/skills (MIT). So does `skills/agent-delegation/ADR-FORMAT.md`. Each derived folder ships its own NOTICE, because skills.sh copies only skill folders. Known modifications:
+
+- `grilling`: the AskUserQuestion paragraph was added, and "with a fresh context window" was removed.
+- `domain-modeling`: GLOSSARY was renamed to CONTEXT, the description changed, and the format file was renamed.
+- `ADR-FORMAT.md`: edited.
+
+Before release, check this list by hand with a one-off diff against upstream (`../skills`). There is no automated test for it.
+
+## Migrating this machine (manual, after build)
+
+1. Run `link-skills --dry-run` and `install-agents --link --dry-run` and review the output.
+2. The real directories in `~/.agents/skills` (`grilling`, `grill-with-docs`, `domain-modeling`, from mattpocock via skills.sh) get backed up. Remove those three entries from `~/.agents/.skill-lock.json` so `npx skills update` doesn't restore or write through them.
+3. `~/.claude/skills/{grilling,grill-with-docs,domain-modeling}` are symlinks into `~/.agents/skills`. They resolve into the repo only after step 2, but they are still replaced with direct repo links.
+4. `~/.claude/skills/agent-delegation` (a real directory that differs from the repo) and `~/.claude/agents/{scout,researcher,refuter,debugger}.md` (pinned model IDs) are backed up. The repo's aliases win.
+5. `find-skills`, `implement`, `to-spec`, `wayfinder`, `general-purpose.md`, `tb-mutator.md`, `testbender`, and the stray `~/.claude/agents/.agents` and `.claude` directories are not touched.
+
+## Criteria → tests
+
+| # | Criterion | Test |
+|---|---|---|
+| C1 | Frontmatter parses. Missing `name` or `description` is rejected. Nested maps and lists parse | `frontmatter.test.mjs` |
+| C2 | The Claude render keeps only `claude:` fields, the body is verbatim, and the YAML is safe for descriptions containing `: `, `"`, `#` and long text (round-tripped) | `render.test.mjs` |
+| C3 | The Codex render is valid TOML, round-tripped with a devDep parser. The body escapes `"""` and `\`. `developer_instructions` stays top-level when `codex:` contains a table | `render.test.mjs` |
+| C4 | The Copilot render is `<name>.agent.md` with the `copilot:` fields (including a `tools` list), round-tripped | `render.test.mjs` |
+| C5 | Omitted fields are not emitted | `render.test.mjs` |
+| C6 | Classification and backup: absent, ours-current (no new backup on rerun), real directory, foreign symlink, broken symlink, chained symlink (backed up and replaced by a direct link), non-owned name untouched; destination order in `link-skills` | `install.test.mjs` |
+| C7 | `--link` creates symlinks that resolve into the repo. It refuses when the package root is not a git clone | `install.test.mjs` |
+| C8 | `--dry-run` changes nothing on disk | `install.test.mjs` (snapshot the tree before and after) |
+| C9 | Harness detection: a missing `~/.codex` skips Codex unless `--harness codex` is given | `install.test.mjs` |
+| C10 | Install code writes only under the injected home. A guard asserts that every target path is under the temporary root | `install.test.mjs` |
+| C11 | Each skill: SKILL.md `name` equals the directory name. `disable-model-invocation` matches `openai.yaml` `allow_implicit_invocation` | `skills.test.mjs` |
+| C12 | Each derived skill folder has a NOTICE with the upstream copyright line | `skills.test.mjs` |
+| C13 | SKILL.md references `roles/<role>.md` for each role, each role file exists and parses, and the real roles render for all three harnesses with Claude `tools`/`model` equal to hard-coded expected values (copied from the pre-migration agent files) | `roles.test.mjs` |
+| C14 | `agent-delegation/SKILL.md` contains no `SendMessage` and no `~/.claude` | `skills.test.mjs` |
+| C15 | `build` writes `dist/{claude,codex,copilot}`. An unknown command exits non-zero | `cli.test.mjs` |
+
+## Decisions and non-goals
+
+- No Claude plugin and no marketplace (ADR 0002).
+- Agent definitions are rendered only for Claude, Codex and Copilot.
+- Model aliases (`opus`, `sonnet`, `haiku`) for Claude. Codex and Copilot models are unset, so they inherit.
+- Codex agents cannot be restricted per agent. This is accepted and documented.
+- `grilling` keeps its `AskUserQuestion` paragraph.
+- Releases are git tags only. No npm publish and no changesets.
+- The two `ADR-FORMAT.md` files are not merged.
+- Windows is not supported.
+- The GitHub rename and the local directory move are manual steps.
+
+## Known unknowns (settle before the README claims them)
+
+- [UNVERIFIED] `npx github:owner/repo` runs the `bin`. Settle by testing against the pushed repo.
+- [UNVERIFIED] Whether skills.sh copies `roles/` and `NOTICE.md` inside a skill folder, and how it handles an existing target. Settle with a scratch-`HOME` run.
+- [UNVERIFIED] Gemini CLI, Cursor and OpenCode read `~/.agents/skills`. Docs only; none of them is installed here.
+- [UNVERIFIED] Copilot follows symlinked skill and agent files. Copilot treats `tools: [read, search]` as having no write path. Settle by hand after install.
+- [UNVERIFIED] How the model locates its skill folder to read `roles/`, and how it tells that a named agent is missing, in each harness. Settle by hand on each harness.
+- [UNVERIFIED, conflicting] Whether Codex agent files can set `sandbox_mode`. The docs read via WebFetch say no, but the refuter recalls otherwise. Re-check the raw page before the README states the limitation. If they can, give the Codex read-only roles `sandbox_mode = "read-only"`.
+- [UNVERIFIED] Codex `features.shell_tool = false` leaves no file-write path. Not used yet.
+- [UNVERIFIED] Codex agent TOML fields (`name`, `description`, `developer_instructions`) are verified from docs only, not by a real run.
+- Duplicate risk: skills.sh's Copilot target is `~/.copilot/skills`, and Copilot also reads `~/.agents/skills`. Some harnesses also read `~/.claude/skills`. `link-skills` writes to both `~/.agents/skills` and `~/.claude/skills`, so duplicates are possible. Settle with a `/skills` listing per harness.
+- [UNVERIFIED] Whether `npx skills update` writes through a symlink that points into the repo.
+
+## Test command
+
+`npm test`, which runs `node --test "test/**/*.test.mjs"`.

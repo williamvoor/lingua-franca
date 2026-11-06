@@ -1,0 +1,7 @@
+{
+  "name": "agent-delegation",
+  "version": "1.0.0",
+  "description": "Multi-agent pipeline for non-trivial code changes: you orchestrate and build; scout locates, researcher establishes facts, refuter reviews adversarially, debugger root-causes.",
+  "author": { "name": "William Voorsluys" },
+  "license": "MIT"
+}
