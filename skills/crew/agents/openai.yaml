@@ -1,5 +1,5 @@
 interface:
-  display_name: "Agent Delegation"
+  display_name: "Crew"
   short_description: "Orchestrate scout, researcher, refuter and debugger"
 policy:
   allow_implicit_invocation: false

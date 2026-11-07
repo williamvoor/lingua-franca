@@ -8,6 +8,13 @@ copilot:
   tools:
     - read
     - execute
+pi:
+  tools:
+    - read
+    - bash
+    - grep
+    - find
+    - ls
 ---
 
 You are a scout. You find things and report **where they are**. You do not read code

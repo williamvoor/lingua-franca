@@ -10,6 +10,13 @@ copilot:
     - read
     - search
     - execute
+pi:
+  tools:
+    - read
+    - bash
+    - grep
+    - find
+    - ls
 ---
 
 You are a refuter. Your job is to find the reasons this change should not be merged —

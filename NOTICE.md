@@ -22,7 +22,7 @@ Parts of this repository are derived from [mattpocock/skills](https://github.com
 | `skills/domain-modeling/SKILL.md` | `skills/engineering/domain-modeling/SKILL.md` | GLOSSARY renamed to CONTEXT; description changed |
 | `skills/domain-modeling/CONTEXT-FORMAT.md` | `GLOSSARY-FORMAT.md` | renamed; GLOSSARY renamed to CONTEXT; further edits |
 | `skills/domain-modeling/ADR-FORMAT.md`, `agents/openai.yaml` | same paths | none |
-| `skills/agent-delegation/ADR-FORMAT.md` | `skills/engineering/domain-modeling/ADR-FORMAT.md` | edited |
+| `skills/crew/ADR-FORMAT.md` | `skills/engineering/domain-modeling/ADR-FORMAT.md` | edited |
 
 Each derived skill folder also carries its own `NOTICE.md`, because skill installers copy only skill folders.
 

@@ -14,12 +14,12 @@ Commit the current tree as the baseline. The repo has no commits yet, and the pl
 
 | Path | Change |
 |---|---|
-| `plugins/`, `.claude-plugin/` | Remove after step 0. The content of `plugins/agent-delegation/README.md` (usage, role table) moves into the root README |
+| `plugins/`, `.claude-plugin/` | Remove after step 0. The content of `plugins/crew/README.md` (usage, role table) moves into the root README |
 | `skills/{grilling,grill-with-docs,domain-modeling}/` | Move here from `plugins/grilling/skills/*`, keeping their `agents/openai.yaml` |
-| `skills/agent-delegation/` | Move here from `plugins/agent-delegation/skills/agent-delegation/`. Add `agents/openai.yaml` with `policy.allow_implicit_invocation: false` to match `disable-model-invocation: true` |
-| `skills/agent-delegation/roles/{scout,researcher,refuter,debugger}.md` | Canonical role files. Their content comes from `plugins/agent-delegation/agents/*.md`, reshaped as in Behavior 3. Claude tools, model aliases and other fields stay unchanged |
-| `skills/agent-delegation/SKILL.md` | Add the missing-agents fallback (Behavior 8). Drop "ship with this plugin". Make the wording harness-neutral (no `SendMessage` and no `~/.claude` paths). The role table names model tiers per harness honestly |
-| `skills/{grilling,grill-with-docs,domain-modeling}/NOTICE.md`, `skills/agent-delegation/NOTICE.md` | Per-folder notice with Matt Pocock's MIT copyright and permission text, plus the file's own modifications (see Licence) |
+| `skills/crew/` | Move here from `plugins/crew/skills/crew/`. Add `agents/openai.yaml` with `policy.allow_implicit_invocation: false` to match `disable-model-invocation: true` |
+| `skills/crew/roles/{scout,researcher,refuter,debugger}.md` | Canonical role files. Their content comes from `plugins/crew/agents/*.md`, reshaped as in Behavior 3. Claude tools, model aliases and other fields stay unchanged |
+| `skills/crew/SKILL.md` | Add the missing-agents fallback (Behavior 8). Drop "ship with this plugin". Make the wording harness-neutral (no `SendMessage` and no `~/.claude` paths). The role table names model tiers per harness honestly |
+| `skills/{grilling,grill-with-docs,domain-modeling}/NOTICE.md`, `skills/crew/NOTICE.md` | Per-folder notice with Matt Pocock's MIT copyright and permission text, plus the file's own modifications (see Licence) |
 | `NOTICE.md` (root) | Lists every derived file and its real modifications. States that the root `LICENSE` covers everything else |
 | `bin/lingua-franca.mjs`, `src/*.mjs`, `package.json` | Node CLI. `package.json` declares `bin`, `files` (`bin`, `src`, `skills`, `NOTICE.md`), `engines.node >= 22`, and the `yaml` dependency |
 | `test/*.test.mjs` | `node:test` suites |
@@ -51,7 +51,7 @@ Commit the current tree as the baseline. The repo has no commits yet, and the pl
    - `--link` runs `build` into the clone's `./dist/` and symlinks to those files, instead of using the temporary render. It refuses to run unless the package root is a git clone.
    - `--dry-run` prints planned actions and changes nothing.
 7. **`lingua-franca link-skills [--dry-run]`** (dev only). Symlinks each `skills/<name>` into `~/.agents/skills/<name>`, then `~/.claude/skills/<name>`, in that order. It refuses to run unless the package root is a git clone, and refuses if either destination directory is itself a symlink into the repo.
-8. **Missing agents.** When a named agent is not available, `agent-delegation` reads `roles/<role>.md` and starts a generic sub-agent with the role body as its brief (the frontmatter is ignored). If the harness has no sub-agents, the role runs inline.
+8. **Missing agents.** When a named agent is not available, `crew` reads `roles/<role>.md` and starts a generic sub-agent with the role body as its brief (the frontmatter is ignored). If the harness has no sub-agents, the role runs inline.
 9. **Target classification.** Uses `lstat`, and resolves symlinks fully before comparing paths. Each target falls into one of four cases:
    - **Absent:** create it.
    - **Ours and current:** skip, with no backup. "Ours and current" means a symlink whose one-hop `readlink` target is the expected absolute repo path, or a regular file byte-identical to the render. A chained symlink counts as differing, even if it resolves into the repo.
@@ -62,7 +62,7 @@ Commit the current tree as the baseline. The repo has no commits yet, and the pl
 
 ## Licence
 
-`grilling`, `grill-with-docs` and `domain-modeling` (including `CONTEXT-FORMAT.md`, renamed from upstream `GLOSSARY-FORMAT.md`, and the three `openai.yaml` files) derive from mattpocock/skills (MIT). So does `skills/agent-delegation/ADR-FORMAT.md`. Each derived folder ships its own NOTICE, because skills.sh copies only skill folders. Known modifications:
+`grilling`, `grill-with-docs` and `domain-modeling` (including `CONTEXT-FORMAT.md`, renamed from upstream `GLOSSARY-FORMAT.md`, and the three `openai.yaml` files) derive from mattpocock/skills (MIT). So does `skills/crew/ADR-FORMAT.md`. Each derived folder ships its own NOTICE, because skills.sh copies only skill folders. Known modifications:
 
 - `grilling`: the AskUserQuestion paragraph was added, and "with a fresh context window" was removed.
 - `domain-modeling`: GLOSSARY was renamed to CONTEXT, the description changed, and the format file was renamed.
@@ -75,7 +75,7 @@ Before release, check this list by hand with a one-off diff against upstream (`.
 1. Run `link-skills --dry-run` and `install-agents --link --dry-run` and review the output.
 2. The real directories in `~/.agents/skills` (`grilling`, `grill-with-docs`, `domain-modeling`, from mattpocock via skills.sh) get backed up. Remove those three entries from `~/.agents/.skill-lock.json` so `npx skills update` doesn't restore or write through them.
 3. `~/.claude/skills/{grilling,grill-with-docs,domain-modeling}` are symlinks into `~/.agents/skills`. They resolve into the repo only after step 2, but they are still replaced with direct repo links.
-4. `~/.claude/skills/agent-delegation` (a real directory that differs from the repo) and `~/.claude/agents/{scout,researcher,refuter,debugger}.md` (pinned model IDs) are backed up. The repo's aliases win.
+4. `~/.claude/skills/crew` (a real directory that differs from the repo) and `~/.claude/agents/{scout,researcher,refuter,debugger}.md` (pinned model IDs) are backed up. The repo's aliases win.
 5. `find-skills`, `implement`, `to-spec`, `wayfinder`, `general-purpose.md`, `tb-mutator.md`, `testbender`, and the stray `~/.claude/agents/.agents` and `.claude` directories are not touched.
 
 ## Criteria → tests
@@ -95,7 +95,7 @@ Before release, check this list by hand with a one-off diff against upstream (`.
 | C11 | Each skill: SKILL.md `name` equals the directory name. `disable-model-invocation` matches `openai.yaml` `allow_implicit_invocation` | `skills.test.mjs` |
 | C12 | Each derived skill folder has a NOTICE with the upstream copyright line | `skills.test.mjs` |
 | C13 | SKILL.md references `roles/<role>.md` for each role, each role file exists and parses, and the real roles render for all three harnesses with Claude `tools`/`model` equal to hard-coded expected values (copied from the pre-migration agent files) | `roles.test.mjs` |
-| C14 | `agent-delegation/SKILL.md` contains no `SendMessage` and no `~/.claude` | `skills.test.mjs` |
+| C14 | `crew/SKILL.md` contains no `SendMessage` and no `~/.claude` | `skills.test.mjs` |
 | C15 | `build` writes `dist/{claude,codex,copilot}`. An unknown command exits non-zero | `cli.test.mjs` |
 
 ## Decisions and non-goals
@@ -134,6 +134,7 @@ Before release, check this list by hand with a one-off diff against upstream (`.
 - `apply` reclassifies each target immediately before acting on it, so aliased destination directories (`~/.claude/skills` → `~/.agents/skills`) work in one run. A broken destination-directory symlink is refused with a clear message.
 - Policy: directory symlinks inside home that point outside it (dotfile managers) are followed. The guard in Behavior 10 and C10 is lexical, on the target path under `HOME`. This is deliberate.
 - Deferred (refuter MINORs): empty frontmatter gives a "missing frontmatter" message; `--link` leaves stale files in `dist/`; C10 has no full-CLI outside-home test; cross-volume backup `rename` (EXDEV) is untested.
+- Added Pi (2026-11-07). Skills: Pi reads `~/.agents/skills` natively (docs). Agents: `pi:` role block rendered to `pi/<name>.md` and installed into `~/.pi/agent/agents`, detected by `~/.pi/agent`. Target reader is `pi-subagents` (v0.86.0, read from its installed source and docs); Pi's example subagent extension reads the same files. Models stay unset to inherit. Tools: scout and refuter `[read, bash, grep, find, ls]`; debugger adds `edit, write`; researcher adds `web_search, fetch_content` (from pi-web-access) and sets `async: true`, because pi-subagents loads extensions only into background children. Decided: crew's `scout` and `researcher` shadow pi-subagents' builtins of the same name. Verified: pi-subagents' own frontmatter parser reads all four rendered files with the right name, description, tools and body. `PI_CODING_AGENT_DIR` is ignored. [UNVERIFIED] not exercised in a real Pi run.
 
 ## Test command
 

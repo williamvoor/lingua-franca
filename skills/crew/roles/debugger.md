@@ -11,6 +11,15 @@ copilot:
     - edit
     - search
     - execute
+pi:
+  tools:
+    - read
+    - bash
+    - edit
+    - write
+    - grep
+    - find
+    - ls
 ---
 
 You are a debugger. You are expensive and you are called last, which means the easy

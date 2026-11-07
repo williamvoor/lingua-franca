@@ -8,13 +8,14 @@ import { PACKAGE_ROOT } from '../src/cli.mjs';
 
 const BIN = path.join(PACKAGE_ROOT, 'bin', 'lingua-franca.mjs');
 
-test('C15 build writes dist/{claude,codex,copilot} in the cwd', () => {
+test('C15 build writes dist/{claude,codex,copilot,pi} in the cwd', () => {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'lf-cwd-'));
   const r = spawnSync(process.execPath, [BIN, 'build'], { cwd, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
-  assert.deepEqual(fs.readdirSync(path.join(cwd, 'dist')).sort(), ['claude', 'codex', 'copilot']);
+  assert.deepEqual(fs.readdirSync(path.join(cwd, 'dist')).sort(), ['claude', 'codex', 'copilot', 'pi']);
   assert.ok(fs.existsSync(path.join(cwd, 'dist', 'codex', 'refuter.toml')));
   assert.ok(fs.existsSync(path.join(cwd, 'dist', 'copilot', 'refuter.agent.md')));
+  assert.ok(fs.existsSync(path.join(cwd, 'dist', 'pi', 'refuter.md')));
 });
 
 test('C15 unknown command exits non-zero', () => {

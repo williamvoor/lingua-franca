@@ -8,18 +8,20 @@ import { plan, apply } from './install.mjs';
 
 export const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-const HARNESS_HOME = { claude: '.claude', codex: '.codex', copilot: '.copilot' };
+// Config directory per harness, relative to $HOME; agents go in its agents/ subdirectory.
+// Pi's agent dir is ~/.pi/agent (PI_CODING_AGENT_DIR overrides it; not honoured here).
+const HARNESS_HOME = { claude: '.claude', codex: '.codex', copilot: '.copilot', pi: path.join('.pi', 'agent') };
 
 const USAGE = `usage: lingua-franca <command> [options]
 
 commands:
   build                         render agent definitions into ./dist/
-  install-agents [--link] [--harness claude,codex,copilot] [--dry-run]
+  install-agents [--link] [--harness claude,codex,copilot,pi] [--dry-run]
   link-skills [--dry-run]       (dev) symlink skills/* into ~/.agents/skills and ~/.claude/skills
 `;
 
 export function loadRoles(root) {
-  const dir = path.join(root, 'skills', 'agent-delegation', 'roles');
+  const dir = path.join(root, 'skills', 'crew', 'roles');
   return fs.readdirSync(dir).filter((f) => f.endsWith('.md')).sort()
     .map((f) => parseRole(fs.readFileSync(path.join(dir, f), 'utf8'), f));
 }

@@ -8,10 +8,10 @@ import { PACKAGE_ROOT } from '../src/cli.mjs';
 
 const SKILLS = path.join(PACKAGE_ROOT, 'skills');
 const names = fs.readdirSync(SKILLS).filter((n) => fs.statSync(path.join(SKILLS, n)).isDirectory());
-const DERIVED = ['grilling', 'grill-with-docs', 'domain-modeling', 'agent-delegation'];
+const DERIVED = ['grilling', 'grill-with-docs', 'domain-modeling', 'crew'];
 
 test('C11 SKILL.md name matches dir; disable-model-invocation matches openai.yaml', () => {
-  assert.deepEqual(names.sort(), ['agent-delegation', 'domain-modeling', 'grill-with-docs', 'grilling']);
+  assert.deepEqual(names.sort(), ['crew', 'domain-modeling', 'grill-with-docs', 'grilling']);
   for (const n of names) {
     const { data } = parseFrontmatter(fs.readFileSync(path.join(SKILLS, n, 'SKILL.md'), 'utf8'));
     assert.equal(data.name, n);
@@ -30,8 +30,8 @@ test('C12 each derived skill folder has a NOTICE with the upstream copyright', (
   }
 });
 
-test('C14 agent-delegation SKILL.md has no SendMessage and no ~/.claude', () => {
-  const t = fs.readFileSync(path.join(SKILLS, 'agent-delegation', 'SKILL.md'), 'utf8');
+test('C14 crew SKILL.md has no SendMessage and no ~/.claude', () => {
+  const t = fs.readFileSync(path.join(SKILLS, 'crew', 'SKILL.md'), 'utf8');
   assert.ok(!t.includes('SendMessage'));
   assert.ok(!t.includes('~/.claude'));
 });

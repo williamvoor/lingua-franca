@@ -6,7 +6,7 @@ import { main, PACKAGE_ROOT } from '../src/cli.mjs';
 import { assertUnder, apply, plan } from '../src/install.mjs';
 import { tmpHome, snapshot, fakeRoot, run } from './helpers.mjs';
 
-const SKILLS = ['agent-delegation', 'domain-modeling', 'grill-with-docs', 'grilling'];
+const SKILLS = ['crew', 'domain-modeling', 'grill-with-docs', 'grilling'];
 const backups = (home) => {
   const b = path.join(home, '.lingua-franca-backup');
   return fs.existsSync(b) ? fs.readdirSync(b) : [];
@@ -44,8 +44,8 @@ test('C6 real dir, foreign symlink, broken symlink and chained symlink are backe
   fs.symlinkSync(path.join(home, 'elsewhere'), path.join(dir, 'domain-modeling'));
   fs.symlinkSync(path.join(home, 'missing'), path.join(dir, 'grill-with-docs'));
   const hop = path.join(home, 'hop');
-  fs.symlinkSync(path.join(root, 'skills', 'agent-delegation'), hop);
-  fs.symlinkSync(hop, path.join(dir, 'agent-delegation'));
+  fs.symlinkSync(path.join(root, 'skills', 'crew'), hop);
+  fs.symlinkSync(hop, path.join(dir, 'crew'));
   fs.mkdirSync(path.join(dir, 'find-skills'));
   fs.writeFileSync(path.join(dir, 'find-skills', 'SKILL.md'), 'mine');
 
@@ -59,7 +59,7 @@ test('C6 real dir, foreign symlink, broken symlink and chained symlink are backe
   const bdir = path.join(home, '.lingua-franca-backup', stamp, dir.replaceAll('/', '_'));
   assert.deepEqual(fs.readdirSync(bdir).sort(), SKILLS);
   assert.equal(fs.readFileSync(path.join(bdir, 'grilling', 'SKILL.md'), 'utf8'), 'old');
-  assert.equal(fs.readlinkSync(path.join(bdir, 'agent-delegation')), hop);
+  assert.equal(fs.readlinkSync(path.join(bdir, 'crew')), hop);
   assert.equal(fs.readlinkSync(path.join(bdir, 'grill-with-docs')), path.join(home, 'missing'));
 });
 
@@ -89,10 +89,11 @@ test('C6 link-skills refuses when a destination dir is a symlink into the repo',
 
 test('C7 --link creates symlinks resolving into the repo dist', () => {
   const home = tmpHome(), root = fakeRoot(PACKAGE_ROOT);
-  const r = run(main, ['install-agents', '--link', '--harness', 'claude,codex,copilot'], { home, root });
+  const r = run(main, ['install-agents', '--link', '--harness', 'claude,codex,copilot,pi'], { home, root });
   assert.equal(r.code, 0, r.err);
-  for (const [h, f] of [['claude', 'scout.md'], ['codex', 'scout.toml'], ['copilot', 'scout.agent.md']]) {
-    const t = path.join(home, `.${h}`, 'agents', f);
+  for (const [h, d, f] of [['claude', '.claude', 'scout.md'], ['codex', '.codex', 'scout.toml'],
+    ['copilot', '.copilot', 'scout.agent.md'], ['pi', '.pi/agent', 'scout.md']]) {
+    const t = path.join(home, d, 'agents', f);
     assert.ok(fs.lstatSync(t).isSymbolicLink());
     assert.equal(fs.realpathSync(t), path.join(root, 'dist', h, f));
   }
@@ -129,6 +130,16 @@ test('C9 harness detection: missing ~/.codex skips Codex unless asked', () => {
   assert.ok(!fs.existsSync(path.join(home, '.copilot')));
   run(main, ['install-agents', '--harness', 'codex'], { home });
   assert.ok(fs.existsSync(path.join(home, '.codex', 'agents', 'scout.toml')));
+});
+
+test('C9 Pi is detected by ~/.pi/agent and installs into ~/.pi/agent/agents', () => {
+  const home = tmpHome();
+  fs.mkdirSync(path.join(home, '.pi'));
+  run(main, ['install-agents'], { home });
+  assert.ok(!fs.existsSync(path.join(home, '.pi', 'agent')), 'bare ~/.pi is not a Pi agent dir');
+  fs.mkdirSync(path.join(home, '.pi', 'agent'));
+  run(main, ['install-agents'], { home });
+  assert.ok(fs.existsSync(path.join(home, '.pi', 'agent', 'agents', 'scout.md')));
 });
 
 test('C9 unknown harness is rejected', () => {

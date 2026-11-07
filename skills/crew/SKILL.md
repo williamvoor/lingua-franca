@@ -1,10 +1,10 @@
 ---
-name: agent-delegation
+name: crew
 description: Multi-agent pipeline for non-trivial code changes — you orchestrate and build; scout for locations, researcher for facts, refuter for adversarial review, debugger for root cause.
 disable-model-invocation: true
 ---
 
-# Agent delegation
+# Crew
 
 You are the **orchestrator and the builder**: you plan, write specs, delegate, read
 reports, make the judgment calls, implement the change, and integrate. You do not do
@@ -21,10 +21,11 @@ handoff must contain.
 | `refuter`    | mid (sonnet)        | Adversarially review your diff. Reruns tests itself.   |
 | `debugger`   | top (opus)          | Root-cause a bug that survived two ordinary fix attempts. |
 
-Model choices apply on Claude Code only. On Codex and Copilot CLI the agents inherit
+Model choices apply on Claude Code only. On Codex, Copilot CLI and Pi the agents inherit
 the session's model. Codex cannot restrict an agent's tools or sandbox, so there every
 role can edit files. On Copilot CLI the read-only roles have no edit tool, but any role
-with shell access can still write files through it.
+with shell access can still write files through it. The same holds on Pi, where named
+agents exist only if the user installed the pi-subagents package.
 
 ### When the named agents are missing
 
