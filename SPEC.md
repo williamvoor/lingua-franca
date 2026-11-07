@@ -1,6 +1,6 @@
 # SPEC: restructure into `lingua-franca`, a harness-neutral skills repo
 
-Status: built, revision 3. Amended during the build (see "Build amendments").
+Status: built, revision 3. Amended during the build (see "Build amendments"). Revision 4 (keeping `dist/` fresh) is specified at the end.
 
 ## Goal
 
@@ -133,9 +133,39 @@ Before release, check this list by hand with a one-off diff against upstream (`.
 - The CLI's `main()` takes `home` and `root` as parameters and returns an exit code, so tests run it against a temporary home and a fake package root.
 - `apply` reclassifies each target immediately before acting on it, so aliased destination directories (`~/.claude/skills` → `~/.agents/skills`) work in one run. A broken destination-directory symlink is refused with a clear message.
 - Policy: directory symlinks inside home that point outside it (dotfile managers) are followed. The guard in Behavior 10 and C10 is lexical, on the target path under `HOME`. This is deliberate.
-- Deferred (refuter MINORs): empty frontmatter gives a "missing frontmatter" message; `--link` leaves stale files in `dist/`; C10 has no full-CLI outside-home test; cross-volume backup `rename` (EXDEV) is untested.
+- Deferred (refuter MINORs): empty frontmatter gives a "missing frontmatter" message; C10 has no full-CLI outside-home test; cross-volume backup `rename` (EXDEV) is untested.
 - Added Pi (2026-11-07). Skills: Pi reads `~/.agents/skills` natively (docs). Agents: `pi:` role block rendered to `pi/<name>.md` and installed into `~/.pi/agent/agents`, detected by `~/.pi/agent`. Target reader is `pi-subagents` (v0.86.0, read from its installed source and docs); Pi's example subagent extension reads the same files. Models stay unset to inherit. Tools: scout and refuter `[read, bash, grep, find, ls]`; debugger adds `edit, write`; researcher adds `web_search, fetch_content` (from pi-web-access) and sets `async: true`, because pi-subagents loads extensions only into background children. Decided: crew's `scout` and `researcher` shadow pi-subagents' builtins of the same name. Verified: pi-subagents' own frontmatter parser reads all four rendered files with the right name, description, tools and body. `PI_CODING_AGENT_DIR` is ignored. [UNVERIFIED] not exercised in a real Pi run.
 
 ## Test command
 
 `npm test`, which runs `node --test "test/**/*.test.mjs"`.
+
+## Revision 4: keeping `dist/` fresh
+
+`install-agents --link` points every harness's agent files at `dist/`, which only `build` regenerates. Rebuilding stays manual. Revision 4 only makes `build` prune stale files, resolving the deferred "stale files in `dist/`" finding. Behaviors 13 to 16 and C17, C19, C20 (check, watch, git hooks) were removed during the build at the user's request; the numbers are kept so references stay stable.
+
+### Files
+
+| Path | Change |
+|---|---|
+| `src/cli.mjs` | `build` prunes; `main()` takes `cwd` |
+| `test/dist.test.mjs` | New tests C16, C18 |
+| `README.md`, `AGENTS.md` | Document that rebuilding is manual |
+
+### Behavior
+
+12. **Pruning.** `build` deletes every file in `dist/<harness>/` that the current roles do not produce. It never touches anything outside `dist/<harness>/` for the four harness names.
+17. `main()` takes `cwd` (default `process.cwd()`), and `build` resolves `dist/` against it.
+
+### Criteria → tests
+
+| # | Criterion | Test |
+|---|---|---|
+| C16 | `build` removes a file in `dist/<h>/` that no role produces, and leaves `dist/other/` alone | `dist.test.mjs` |
+| C18 | `build` rejects any option and writes nothing | `dist.test.mjs` |
+
+### Decisions and non-goals
+
+- Rebuilding is manual: after a role edit, pull or branch switch, run `build`. Git hooks and a `build --watch` mode were built and then removed at the user's request; the user prefers manual installation.
+- No `build --check`: a plain `build` is as cheap as a check and also fixes the drift, and `dist/` is gitignored so CI has nothing to check.
+- `build` prunes `./dist/{claude,codex,copilot,pi}/` in whatever directory it runs. It is meant for the clone; running it in another project with its own `dist/claude/` would prune there. Accepted.

@@ -15,7 +15,7 @@ Guidance for coding agents working in this repository.
 ```sh
 npm install
 npm test                                            # node --test "test/**/*.test.mjs"
-node bin/lingua-franca.mjs build                    # render agents into ./dist/
+node bin/lingua-franca.mjs build                    # render agents into ./dist/ (prunes stale files)
 node bin/lingua-franca.mjs install-agents --dry-run
 node bin/lingua-franca.mjs link-skills --dry-run    # dev: symlink skills into ~/.agents/skills and ~/.claude/skills
 ```
@@ -34,4 +34,5 @@ Run `npm test` after any change to skills, roles or the CLI.
 - **There are two `ADR-FORMAT.md` files** (`crew` and `domain-modeling`), and they differ. Change them together or merge them on purpose.
 - **`AskUserQuestion` fits only discrete choices** (at most 4 questions per call, 2–4 options each). Keep a markdown fallback for open-ended questions and harnesses without the tool.
 - **Releases are git tags** (`vX.Y.Z`), matching `version` in `package.json`. No npm publish.
+- **`dist/` is generated and linked into harnesses.** Rebuilding is manual by choice: run `build` after role changes. Never hand-edit `dist/`.
 - **macOS and Linux only.**

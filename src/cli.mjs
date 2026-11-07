@@ -26,18 +26,31 @@ export function loadRoles(root) {
     .map((f) => parseRole(fs.readFileSync(path.join(dir, f), 'utf8'), f));
 }
 
-/** Render every role for every harness into outDir/<harness>/. Returns the written paths. */
-export function build(root, outDir) {
+/** Every render, as { harness, file, content }, without touching disk. */
+function renderAll(root) {
   const roles = loadRoles(root);
+  return HARNESSES.flatMap((h) => roles.map((role) => ({ harness: h, file: TARGETS[h].file(role.name), content: TARGETS[h].render(role) })));
+}
+
+const listFiles = (dir) => { try { return fs.readdirSync(dir); } catch { return []; } };
+
+/**
+ * Render every role for every harness into outDir/<harness>/, and delete files there that
+ * no role produces. Returns the written paths.
+ */
+export function build(root, outDir) {
+  const renders = renderAll(root);
   const written = [];
   for (const h of HARNESSES) {
     const dir = path.join(outDir, h);
     fs.mkdirSync(dir, { recursive: true });
-    for (const role of roles) {
-      const p = path.join(dir, TARGETS[h].file(role.name));
-      fs.writeFileSync(p, TARGETS[h].render(role));
-      written.push(p);
-    }
+    const keep = new Set(renders.filter((r) => r.harness === h).map((r) => r.file));
+    for (const f of listFiles(dir)) if (!keep.has(f)) fs.rmSync(path.join(dir, f), { recursive: true, force: true });
+  }
+  for (const r of renders) {
+    const p = path.join(outDir, r.harness, r.file);
+    fs.writeFileSync(p, r.content);
+    written.push(p);
   }
   return written;
 }
@@ -108,13 +121,13 @@ function linkSkills(opts, { home, root, log }) {
 }
 
 /** Run the CLI. Returns an exit code; never calls process.exit. */
-export function main(argv, { home = process.env.HOME, root = PACKAGE_ROOT, out = console.log, err = console.error } = {}) {
+export function main(argv, { home = process.env.HOME, root = PACKAGE_ROOT, cwd = process.cwd(), out = console.log, err = console.error } = {}) {
   const [cmd, ...rest] = argv;
   try {
     if (!home) throw new Error('HOME is not set');
     if (cmd === 'build') {
       if (rest.length) throw new Error(`build takes no options`);
-      build(root, path.join(process.cwd(), 'dist'));
+      build(root, path.join(cwd, 'dist'));
       out('rendered agents into ./dist/');
       return 0;
     }

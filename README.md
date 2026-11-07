@@ -72,6 +72,8 @@ node bin/lingua-franca.mjs link-skills --dry-run          # symlink skills into 
 node bin/lingua-franca.mjs install-agents --link --dry-run  # symlink agents to ./dist/
 ```
 
+Agents installed with `--link` point at `./dist/`, which is generated. After editing a role, pulling or switching branches, run `node bin/lingua-franca.mjs build` to update them.
+
 Drop `--dry-run` to apply. Both refuse to run outside a git clone. See [AGENTS.md](AGENTS.md).
 
 ## License
