@@ -13,6 +13,8 @@ const EXPECTED = {
   researcher: { tools: 'Read, Glob, Grep, Bash, WebFetch, WebSearch', model: 'sonnet' },
   refuter: { tools: 'Read, Glob, Grep, Bash', model: 'sonnet', effort: 'high' },
   debugger: { tools: 'Read, Write, Edit, Glob, Grep, Bash, NotebookEdit', model: 'opus', effort: 'high' },
+  // Restored from the trashed builder.md (22 Oct), with the model changed to an alias.
+  builder: { tools: 'Read, Write, Edit, Glob, Grep, Bash, NotebookEdit', model: 'opus', effort: 'low' },
 };
 
 const COPILOT_TOOLS = {
@@ -20,6 +22,7 @@ const COPILOT_TOOLS = {
   researcher: ['read', 'search', 'execute', 'web'],
   refuter: ['read', 'search', 'execute'],
   debugger: ['read', 'edit', 'search', 'execute'],
+  builder: ['read', 'edit', 'search', 'execute'],
 };
 
 // Pi tool names. researcher's web tools come from pi-web-access, which pi-subagents loads
@@ -29,6 +32,7 @@ const PI_TOOLS = {
   researcher: ['read', 'bash', 'grep', 'find', 'ls', 'web_search', 'fetch_content'],
   refuter: ['read', 'bash', 'grep', 'find', 'ls'],
   debugger: ['read', 'bash', 'edit', 'write', 'grep', 'find', 'ls'],
+  builder: ['read', 'bash', 'edit', 'write', 'grep', 'find', 'ls'],
 };
 
 test('C13 SKILL.md references every role file, and each parses and renders', () => {

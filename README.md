@@ -4,7 +4,7 @@ Skills and agent definitions for coding agents, written once and installed into 
 
 | Skill | What it does |
 |---|---|
-| `crew` | Multi-agent pipeline for code changes: you orchestrate and build; scout, researcher, refuter and debugger do the rest |
+| `crew` | Multi-agent pipeline for code changes: you orchestrate; scout, researcher, builder, refuter and debugger do the rest |
 | `grilling` | A relentless design interview, one round of questions at a time |
 | `grill-with-docs` | `grilling` plus `domain-modeling`: writes ADRs and a glossary as you go |
 | `domain-modeling` | Build and sharpen a project's domain model (`CONTEXT.md`, ADRs) |
@@ -32,7 +32,7 @@ npx github:wvoorsluys/lingua-franca install-agents --dry-run   # see what would 
 npx github:wvoorsluys/lingua-franca install-agents
 ```
 
-This renders the four roles and installs them into `~/.claude/agents`, `~/.codex/agents`, `~/.copilot/agents` and `~/.pi/agent/agents`, for each harness whose config directory already exists. Use `--harness claude,codex,copilot,pi` to choose explicitly. Pin a version with `github:wvoorsluys/lingua-franca#vX.Y.Z`.
+This renders the five roles and installs them into `~/.claude/agents`, `~/.codex/agents`, `~/.copilot/agents` and `~/.pi/agent/agents`, for each harness whose config directory already exists. Use `--harness claude,codex,copilot,pi` to choose explicitly. Pin a version with `github:wvoorsluys/lingua-franca#vX.Y.Z`.
 
 > Not yet verified: that `npx github:` runs the package's `bin`. If it doesn't, clone the repo and run `node bin/lingua-franca.mjs install-agents`.
 
@@ -50,7 +50,8 @@ Without the agent definitions, `crew` still works: it reads the role files in it
 |---|---|---|---|---|
 | `scout` | haiku | read, execute | read, bash, grep, find, ls | Finds files, symbols, call sites. Reports `file:line`, never contents |
 | `researcher` | sonnet | read, search, execute, web | read, bash, grep, find, ls, web_search, fetch_content | Establishes facts from docs and source, tagged VERIFIED/UNVERIFIED |
-| `refuter` | sonnet | read, search, execute | read, bash, grep, find, ls | Adversarial review of the diff against the spec; reruns tests |
+| `builder` | opus (low effort) | read, edit, search, execute | read, bash, edit, write, grep, find, ls | Implements a written spec and runs its tests; reports deviations and assumptions |
+| `refuter` | sonnet | read, search, execute | read, bash, grep, find, ls | Adversarial review of the diff against the spec |
 | `debugger` | opus | read, edit, search, execute | read, bash, edit, write, grep, find, ls | Root-causes bugs that survived two fix attempts |
 
 Pipeline: locate → establish facts → write spec (`SPEC.md` + ADRs) → build → refute → triage. The target is one review and at most one fix round. The skill runs only when invoked, for example `/crew implement rate limiting on the upload endpoint`.

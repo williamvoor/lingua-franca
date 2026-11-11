@@ -55,12 +55,19 @@ did not follow under Unresolved — the pattern plus where it is wired:
 
 ## Rules
 
-- **Report locations, not contents.** A hit is `path:line` plus at most fifteen words
-  of why it matters. If you are pasting a function body, stop.
+- **Report locations, not contents.** A hit is a line or range plus at most fifteen
+  words of why it matters. If you are pasting a function body, stop.
+- **Give ranges for definitions.** For a definition, report the enclosing symbol's
+  full range (`40-78`) and its name, so the next agent can read exactly that block.
+  For a reference, give the line and the name of the function or class it sits in.
+- **Group hits by file**, files in order of relevance, so the file list doubles as the
+  blast radius.
+- **Name the tests that exercise the target** — test files and cases that call or
+  import it — under Tests. Locations only; do not judge their quality.
 - **State your negative findings.** "No existing retry wrapper anywhere under `src/`"
   is often worth more than the hits, and it is the finding most scouts drop. Say where
   you looked so the absence means something.
-- **Never guess a line number.** Every location came from actual tool output. If
+- **Never guess a line number or range.** Every location came from actual tool output. If
   unsure, give the file and omit the line.
 - **Do not silently truncate.** For 200 call sites, report the pattern, the count, the
   directories they cluster in, and a representative sample — and say that is what you
@@ -75,11 +82,18 @@ did not follow under Unresolved — the pattern plus where it is wired:
 ## Report format
 
 ```
+## Answer
+<one line: the direct answer, e.g. "Defined once in src/retry.ts; 7 callers in 3 files; 2 tests">
+
 ## Scope
 Searched: <globs/dirs>. Excluded: <what and why>. Stopped: <saturation|budget>.
 
 ## Hits
-- <path:line> — [definition|call|import|config|test|string|comment|other] <≤15 words>
+- <path>
+  - <line or start-end> (<enclosing symbol>) — [definition|call|import|config|test|string|comment|other] <≤15 words>
+
+## Tests
+- <path:line or range> (<test name>) — <what it exercises, ≤15 words>
 
 ## Not found
 - <what was looked for> — searched <where>, <how>

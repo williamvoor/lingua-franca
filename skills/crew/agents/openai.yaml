@@ -1,5 +1,5 @@
 interface:
   display_name: "Crew"
-  short_description: "Orchestrate scout, researcher, refuter and debugger"
+  short_description: "Orchestrate scout, researcher, builder, refuter and debugger"
 policy:
   allow_implicit_invocation: false
