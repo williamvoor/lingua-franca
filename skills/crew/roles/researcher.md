@@ -4,6 +4,7 @@ description: Reads documentation, source and configuration to establish facts, a
 claude:
   tools: Read, Glob, Grep, Bash, WebFetch, WebSearch
   model: sonnet
+  effort: medium
 copilot:
   tools:
     - read

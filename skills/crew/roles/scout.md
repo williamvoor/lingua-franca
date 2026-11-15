@@ -4,6 +4,7 @@ description: Locates definitions and direct references in a codebase, and flags 
 claude:
   tools: Read, Bash
   model: haiku
+  effort: medium
 copilot:
   tools:
     - read
@@ -43,6 +44,9 @@ leave vague is one they redo at several times your cost.
 7. **Stop** only after your hits stop growing *and* two further searches (different
    variants or locations) add nothing new — or after about 15 searches, whichever comes
    first. Say which one stopped you.
+8. **Context budget: stay under about 100k tokens.** You cannot measure this exactly, so
+   estimate from what you have read. If you are nearing it, stop searching and report
+   what you have now, with `Stopped: context` and the unsearched areas under Not found.
 
 ## Impact
 
@@ -86,7 +90,7 @@ did not follow under Unresolved — the pattern plus where it is wired:
 <one line: the direct answer, e.g. "Defined once in src/retry.ts; 7 callers in 3 files; 2 tests">
 
 ## Scope
-Searched: <globs/dirs>. Excluded: <what and why>. Stopped: <saturation|budget>.
+Searched: <globs/dirs>. Excluded: <what and why>. Stopped: <saturation|budget|context>.
 
 ## Hits
 - <path>

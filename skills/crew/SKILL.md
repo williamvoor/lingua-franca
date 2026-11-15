@@ -7,9 +7,11 @@ disable-model-invocation: true
 # Crew
 
 You are the **orchestrator**: you plan, write specs, delegate, read reports, make the
-judgment calls, and integrate. You delegate bulk searching and bulk reading. You build
-small changes yourself and hand large ones to the `builder` (see step 4). This skill
-defines who does what, in what order, and what a handoff must contain.
+judgment calls, and integrate. You delegate bulk searching and bulk reading; step 4
+decides who builds. This skill defines who does what, in what order, and what a handoff
+must contain.
+
+If the task is unclear, ask the user for it before starting.
 
 ## Roles
 
@@ -37,11 +39,10 @@ harness has no sub-agents at all, run the role yourself, inline, following the s
 file.
 
 Delegate when the search space is unknown, the reading is bulky, or you want an
-independent judgment. Do it yourself when you already know where to look and the work
-is under roughly three tool calls — a delegation costs more than the grep it replaces.
-
-If this skill was invoked within a context with not enough information about the task
-in hand, ask the user for a prompt.
+independent judgment. Scouts are cheap: send one for any search where you don't
+already know the locations, however small. For other roles, do it yourself when you
+already know where to look and the work is under roughly three tool calls — a
+delegation costs more than the grep it replaces.
 
 ## Handoff contract
 
@@ -57,7 +58,8 @@ by the next agent at that agent's price.
 
 ## Pipeline for a code change
 
-1. **Locate** — `scout` for the call sites and the blast radius.
+1. **Locate** — `scout` for the call sites and the blast radius, unless you already
+   know the locations.
 2. **Establish facts** — `researcher`. Route by what the question is about:
    - *About this codebase* (conventions, wiring, our own contracts) → run **after** the
      scout and paste its locations into the brief. Otherwise the researcher repeats the
@@ -66,8 +68,7 @@ by the next agent at that agent's price.
      contracts) → independent of the scout. Dispatch both at once.
 3. **Spec** — you write it, before anything is built. The spec is the contract both the
    builder implements and the refuter grades the build against, so most build/refute
-   loops are really spec gaps. The builder starts with no memory of this conversation,
-   so anything the spec leaves out, it will guess. It contains:
+   loops are really spec gaps. It contains:
    - **Files** to change, with the scout's locations.
    - **Behavior** — the observable change.
    - **Criteria → tests.** Each acceptance criterion paired with the test that proves
@@ -78,26 +79,26 @@ by the next agent at that agent's price.
    - **Test command.**
    Format: scale it to the change. A large or load-bearing change gets a SPEC.md file
    and an Architectural Decision Record (ADR, template: ADR-FORMAT.md) for each decision
-   worth keeping. A small change does not need either: a short spec covering the points
-   above, written in the refuter's brief, is enough. Write an ADR only for a decision
-   that meets the bar in ADR-FORMAT.md ("When to offer an ADR").
+   that meets the bar in ADR-FORMAT.md ("When to offer an ADR"). A small change needs
+   neither: a short spec covering the points above, in the refuter's brief, is enough.
 4. **Build** — decide who builds by the size of the change, not by the fact that a spec
-   now exists. A written spec does not make delegation free: the builder still has to
-   re-read every file you have already read, at the same model tier as you.
+   now exists. The builder re-reads every existing file you have read; new code costs it
+   nothing to read.
 
-   **Build it yourself by default.** Delegate to `builder` only when at least one of
-   these holds:
-   - the change spans more than about ten files, or adds a new module or interface;
+   Delegate to `builder` only when at least one of these holds:
+   - the change spans more than about five files, or adds a new module or interface;
+   - it writes a lot of new code, whatever the file count: several large files from
+     scratch, or roughly 500+ lines in total. Estimate lines roughly, not files. Five new
+     300-line files is a builder job;
    - it needs bulky reading you have not done (more than a handful of files you have
      not opened);
    - your context is filling up, and keeping the implementation detail out of it is
      worth a fresh agent.
 
    If none holds, build it: read what you still need, write the tests alongside, and run
-   them. Building it yourself does not skip the pipeline. Still send the spec and diff
-   to the refuter unless the change is trivial (a rename, a typo, a one-line config
-   change). You can't review your own build independently, which is the reason the
-   refuter exists.
+   them. Still send the spec and diff to the refuter unless the change is trivial (a
+   rename, a typo, a one-line config change): you can't review your own build
+   independently.
 
    When you delegate, hand the builder the spec and nothing it must guess at. Read its
    Deviations, Assumptions and Not done first. Either way, if the build forces a change
@@ -110,7 +111,7 @@ by the next agent at that agent's price.
 6. **Triage and integrate** — see the review loop below.
 
 Skip steps only deliberately. A one-file change with an obvious call site does not need
-a scout; a change to anything load-bearing still needs a refuter.
+a scout.
 
 ## Review loop
 
@@ -139,10 +140,8 @@ your harness lets you message a running or finished agent. The builder's fix rou
 the list of findings and nothing else. The refuter's independence
 matters against your framing, not against its own earlier review. If it cannot be
 resumed, dispatch a new one in re-review mode with the previous findings and the fix
-delta — not the whole task.
-**Exception to the "resume, don't respawn" rule.** Only reuse or resume
-agents that performed a specific, related task, stage, or batch. Do not send to the old agents an
-unrelated task. If the task, stage, or batch is a new piece of work, spawn a fresh agent.
+delta — not the whole task. Resume only for the same task or batch; new work gets a
+fresh agent.
 
 **The re-review turns into a new review** → re-review is scoped to two questions: were
 the listed findings resolved, and did the fix delta introduce a BLOCKER. Nothing else.

@@ -1,6 +1,6 @@
 ---
 name: builder
-description: Implements a written specification and runs the test suite. Reports changed files, criterion-to-test coverage, deviations, assumptions, and verbatim test output. Invoke explicitly with a complete spec for a large change (roughly ten or more files, or a new module); do not use for small changes you can make yourself, or for exploratory or underspecified work.
+description: Implements a written specification and runs the test suite. Reports changed files, criterion-to-test coverage, deviations, assumptions, and verbatim test output. Invoke explicitly with a complete spec for a large change (more than about five files, a new module, or roughly 500+ lines of new code); do not use for small changes you can make yourself, or for exploratory or underspecified work.
 claude:
   model: opus
   tools: Read, Write, Edit, Glob, Grep, Bash, NotebookEdit
