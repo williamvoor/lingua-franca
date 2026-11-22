@@ -78,9 +78,17 @@ by the next agent at that agent's price.
      The refuter does not relitigate what is listed here.
    - **Test command.**
    Format: scale it to the change. A large or load-bearing change gets a SPEC.md file
-   and an Architectural Decision Record (ADR, template: ADR-FORMAT.md) for each decision
-   that meets the bar in ADR-FORMAT.md ("When to offer an ADR"). A small change needs
-   neither: a short spec covering the points above, in the refuter's brief, is enough.
+   and an Architectural Decision Record (ADR) for each decision that meets the bar in the
+   `domain-modeling` skill's `ADR-FORMAT.md` ("When to offer an ADR"; use it as the
+   template too). A small change needs neither: a short spec covering the points above,
+   in the refuter's brief, is enough.
+
+   **When the spec hinges on decisions only the user can make** (ambiguous requirements,
+   design trade-offs, scope calls), invoke the `grill-with-docs` skill before writing
+   the spec, and put the outcomes under **Decisions**. Run it yourself, in the main
+   session, because it is an interview with the user. Never hand it to a sub-agent. If
+   the harness has no such skill, ask the questions directly. Skip it when you can
+   resolve the ambiguity from the code or the request.
 4. **Build** — decide who builds by the size of the change, not by the fact that a spec
    now exists. The builder re-reads every existing file you have read; new code costs it
    nothing to read.

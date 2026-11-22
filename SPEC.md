@@ -19,7 +19,7 @@ Commit the current tree as the baseline. The repo has no commits yet, and the pl
 | `skills/crew/` | Move here from `plugins/crew/skills/crew/`. Add `agents/openai.yaml` with `policy.allow_implicit_invocation: false` to match `disable-model-invocation: true` |
 | `skills/crew/roles/{scout,researcher,refuter,debugger}.md` | Canonical role files. Their content comes from `plugins/crew/agents/*.md`, reshaped as in Behavior 3. Claude tools, model aliases and other fields stay unchanged |
 | `skills/crew/SKILL.md` | Add the missing-agents fallback (Behavior 8). Drop "ship with this plugin". Make the wording harness-neutral (no `SendMessage` and no `~/.claude` paths). The role table names model tiers per harness honestly |
-| `skills/{grilling,grill-with-docs,domain-modeling}/NOTICE.md`, `skills/crew/NOTICE.md` | Per-folder notice with Matt Pocock's MIT copyright and permission text, plus the file's own modifications (see Licence) |
+| `skills/{grilling,grill-with-docs,domain-modeling}/NOTICE.md` | Per-folder notice with Matt Pocock's MIT copyright and permission text, plus the file's own modifications (see Licence) |
 | `NOTICE.md` (root) | Lists every derived file and its real modifications. States that the root `LICENSE` covers everything else |
 | `bin/lingua-franca.mjs`, `src/*.mjs`, `package.json` | Node CLI. `package.json` declares `bin`, `files` (`bin`, `src`, `skills`, `NOTICE.md`), `engines.node >= 22`, and the `yaml` dependency |
 | `test/*.test.mjs` | `node:test` suites |
@@ -62,11 +62,10 @@ Commit the current tree as the baseline. The repo has no commits yet, and the pl
 
 ## Licence
 
-`grilling`, `grill-with-docs` and `domain-modeling` (including `CONTEXT-FORMAT.md`, renamed from upstream `GLOSSARY-FORMAT.md`, and the three `openai.yaml` files) derive from mattpocock/skills (MIT). So does `skills/crew/ADR-FORMAT.md`. Each derived folder ships its own NOTICE, because skills.sh copies only skill folders. Known modifications:
+`grilling`, `grill-with-docs` and `domain-modeling` (including `CONTEXT-FORMAT.md`, renamed from upstream `GLOSSARY-FORMAT.md`, and the three `openai.yaml` files) derive from mattpocock/skills (MIT). Each derived folder ships its own NOTICE, because skills.sh copies only skill folders. Known modifications:
 
 - `grilling`: the AskUserQuestion paragraph was added, and "with a fresh context window" was removed.
 - `domain-modeling`: GLOSSARY was renamed to CONTEXT, the description changed, and the format file was renamed.
-- `ADR-FORMAT.md`: edited.
 
 Before release, check this list by hand with a one-off diff against upstream (`../skills`). There is no automated test for it.
 
@@ -106,7 +105,7 @@ Before release, check this list by hand with a one-off diff against upstream (`.
 - Codex agents cannot be restricted per agent. This is accepted and documented.
 - `grilling` keeps its `AskUserQuestion` paragraph.
 - Releases are git tags only. No npm publish and no changesets.
-- The two `ADR-FORMAT.md` files are not merged.
+- `crew` has no `ADR-FORMAT.md` of its own; it points at `domain-modeling`'s.
 - Windows is not supported.
 - The GitHub rename and the local directory move are manual steps.
 

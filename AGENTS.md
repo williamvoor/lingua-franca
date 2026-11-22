@@ -31,7 +31,7 @@ Run `npm test` after any change to skills, roles or the CLI.
 - **Respect upstream licences.** Several skills derive from `mattpocock/skills` (MIT). Each derived skill folder keeps its own `NOTICE.md`, because skill installers copy only skill folders, and the root `NOTICE.md` lists every derived file and its modifications. Keep the credit in the README. Check the licence of any third-party skill before adding it.
 - **Pi has no core sub-agents.** `~/.pi/agent/agents/*.md` is read by the `pi-subagents` package (the target) and by Pi's example subagent extension. pi-subagents parses frontmatter with its own simplified YAML parser, so keep Pi blocks to plain scalars and block lists. Its `tools` is a strict allowlist, and extension tools load only in background children (`async: true`). Same-named user agents replace its builtins (`scout`, `researcher`). Pi reads skills from `~/.agents/skills` itself.
 - **`agents/openai.yaml` is OpenAI Codex metadata.** Keep `policy.allow_implicit_invocation` in step with `disable-model-invocation` in `SKILL.md` (a test checks this).
-- **There are two `ADR-FORMAT.md` files** (`crew` and `domain-modeling`), and they differ. Change them together or merge them on purpose.
+- **`ADR-FORMAT.md` lives only in `domain-modeling`.** `crew` refers to it by skill name; don't copy it back.
 - **`AskUserQuestion` fits only discrete choices** (at most 4 questions per call, 2–4 options each). Keep a markdown fallback for open-ended questions and harnesses without the tool.
 - **Releases are git tags** (`vX.Y.Z`), matching `version` in `package.json`. No npm publish.
 - **`dist/` is generated and linked into harnesses.** Rebuilding is manual by choice: run `build` after role changes. Never hand-edit `dist/`.

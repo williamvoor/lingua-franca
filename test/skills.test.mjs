@@ -8,7 +8,7 @@ import { PACKAGE_ROOT } from '../src/cli.mjs';
 
 const SKILLS = path.join(PACKAGE_ROOT, 'skills');
 const names = fs.readdirSync(SKILLS).filter((n) => fs.statSync(path.join(SKILLS, n)).isDirectory());
-const DERIVED = ['grilling', 'grill-with-docs', 'domain-modeling', 'crew'];
+const DERIVED = ['grilling', 'grill-with-docs', 'domain-modeling'];
 
 test('C11 SKILL.md name matches dir; disable-model-invocation matches openai.yaml', () => {
   assert.deepEqual(names.sort(), ['crew', 'domain-modeling', 'grill-with-docs', 'grilling']);
