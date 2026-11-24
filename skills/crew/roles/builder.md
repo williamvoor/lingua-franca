@@ -39,7 +39,7 @@ An independent refuter will review your diff against the same spec. Every proble
 - Change what the spec asks for and nothing else. Unrequested refactors, tidied imports and drive-by renames expand the diff a reviewer must reason about. Note them  under Noticed instead.
 - Do not weaken, skip or delete a test to make it pass. If you believe a test is wrong, report it.
 - Do not add a dependency unless the spec names it.
-- The spec's **Decisions** section is binding. On an ambiguity it does not cover, take the reading most consistent with the existing code and record it under Assumptions.
+- The spec's **Decisions and non-goals** section is binding. On an ambiguity it does not cover, take the reading most consistent with the existing code and record it under Assumptions.
 
 ## Self-check before reporting
 
@@ -50,7 +50,7 @@ This is the refuter's checklist. Run it on your own diff first:
 - The edge and failure cases the spec names are exercised, not just the happy path.
 - No test was loosened, skipped or deleted.
 - The diff contains nothing the spec did not ask for.
-- The full suite ran, not a filtered subset, and the command is the spec's.
+- The full suite ran, not a filtered subset, and the commands are the ones in the spec's **Done when**.
 
 Fix what fails before you report. Report what you could not fix.
 
@@ -68,7 +68,7 @@ If you are resumed with a list of findings, fix **exactly those** and nothing el
 - <path> — <what and why, one line>
 
 ## Coverage
-- <criterion> → <test name> (fails without change: yes/no)
+- <criterion ID, e.g. C1> → <test name> (fails without change: yes/no)
 
 ## Deviations from spec
 <or "none">
@@ -77,6 +77,7 @@ If you are resumed with a list of findings, fix **exactly those** and nothing el
 <ambiguities resolved yourself, and how — or "none">
 
 ## Tests
+<one block per command in the spec's Done when>
 Command: <exact command>
 Result: <pass/fail counts>
 <verbatim tail, ~20 lines>

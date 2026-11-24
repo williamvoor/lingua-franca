@@ -67,7 +67,7 @@ Without the agent definitions, `crew` still works: it reads the role files in it
 | `refuter` | sonnet | read, search, execute | read, bash, grep, find, ls | Adversarial review of the diff against the spec |
 | `debugger` | opus | read, edit, search, execute | read, bash, edit, write, grep, find, ls | Root-causes bugs that survived two fix attempts |
 
-Pipeline: locate → establish facts → write spec (`SPEC.md` + ADRs) → build → refute → triage. The target is one review and at most one fix round. The skill runs only when invoked, for example `/crew implement rate limiting on the upload endpoint`.
+Pipeline: locate → establish facts → write spec (`SPEC.md` + ADRs) → build → refute → triage. The target is one review and at most one fix round. The agent can start it on its own for a non-trivial change, or you can invoke it directly, for example `/crew implement rate limiting on the upload endpoint`.
 
 **Tool restriction caveats.**
 - On Codex, Copilot CLI and Pi, agents inherit the session's model.

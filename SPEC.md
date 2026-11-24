@@ -16,7 +16,7 @@ Commit the current tree as the baseline. The repo has no commits yet, and the pl
 |---|---|
 | `plugins/`, `.claude-plugin/` | Remove after step 0. The content of `plugins/crew/README.md` (usage, role table) moves into the root README |
 | `skills/{grilling,grill-with-docs,domain-modeling}/` | Move here from `plugins/grilling/skills/*`, keeping their `agents/openai.yaml` |
-| `skills/crew/` | Move here from `plugins/crew/skills/crew/`. Add `agents/openai.yaml` with `policy.allow_implicit_invocation: false` to match `disable-model-invocation: true` |
+| `skills/crew/` | Move here from `plugins/crew/skills/crew/`. Add `agents/openai.yaml` with `policy.allow_implicit_invocation: false` to match `disable-model-invocation: true` (both reversed in Revision 9) |
 | `skills/crew/roles/{scout,researcher,refuter,debugger}.md` | Canonical role files. Their content comes from `plugins/crew/agents/*.md`, reshaped as in Behavior 3. Claude tools, model aliases and other fields stay unchanged |
 | `skills/crew/SKILL.md` | Add the missing-agents fallback (Behavior 8). Drop "ship with this plugin". Make the wording harness-neutral (no `SendMessage` and no `~/.claude` paths). The role table names model tiers per harness honestly |
 | `skills/{crew-handoff,crew-takeover}/` | Session handoff pair, an alternative to compaction. `crew-handoff` writes `.handoff/YYYYMMDD-N.md` (self-ignored via `.handoff/.gitignore`); `crew-takeover` reads the latest, checks drift against git, asks which item to start (always offering "Nothing for now"), and starts it with `crew`. Both have `disable-model-invocation: true` and `allow_implicit_invocation: false` |
@@ -268,9 +268,61 @@ On a terminal, `install` used to ask once and pass `-a` to skills.sh, so skills.
 
 | # | Criterion | Test |
 |---|---|---|
-| C29 | Takeover offers "Nothing for now" and returns to the prompt on it; otherwise runs `crew`, with the `../crew/SKILL.md` fallback | `skills.test.mjs` (C26 updated) |
+| C29 | Takeover offers "Nothing for now" and returns to the prompt on it; otherwise runs `crew`, with the `../crew/SKILL.md` fallback | None: skill wording, checked by review (test removed in Revision 10) |
 
 ### Decisions and non-goals
 
 - `crew` keeps `disable-model-invocation: true`; the file fallback avoids making it model-invocable everywhere.
 - The fallback assumes both skills were installed side by side, as skills.sh does.
+
+## Revision 9: `crew` is model-invocable
+
+`crew` used to run only when the user typed it. Now the agent may start it on its own, so it can pick `crew` for a non-trivial change without being asked. This reverses Revision 8's decision to keep `disable-model-invocation: true`.
+
+### Behavior
+
+29. `skills/crew/SKILL.md` has no `disable-model-invocation`, and `skills/crew/agents/openai.yaml` sets `policy.allow_implicit_invocation: true`.
+30. `crew-takeover` still falls back to `../crew/SKILL.md`, now only for when the harness can't find or invoke `crew`.
+
+### Criteria → tests
+
+| # | Criterion | Test |
+|---|---|---|
+| C30 | `crew` is model-invocable in SKILL.md and `openai.yaml` | `skills.test.mjs` |
+
+### Decisions and non-goals
+
+- `crew-handoff`, `crew-takeover` and `grill-with-docs` stay user-invoked only.
+
+## Revision 10: a spec format for `crew`
+
+`crew` listed a spec's sections but gave no template. Now `skills/crew/SPEC-FORMAT.md` holds one, drawn from GitHub Spec Kit, OpenAI's ExecPlans, Anthropic's Claude Code best practices and Addy Osmani's guidance on specs for agents.
+
+### Behavior
+
+31. `SPEC-FORMAT.md` gives a template with Goal, Files, Behavior, Criteria → tests (IDs `C1`… plus expected output), Decisions and non-goals, and **Done when** (the commands that prove the change and what passing output looks like). Open questions and Revisions are optional sections.
+32. `SKILL.md` step 3 points to it and lists the same sections. **Done when** replaces the old **Test command**.
+33. The builder's and refuter's coverage lists cite criterion IDs, and the builder runs the commands in **Done when**.
+34. **Where specs live.** A repo's existing convention wins. Otherwise `docs/SPEC.md` describes the whole app and is updated in place when a change ships, and each change gets `docs/specs/<slug>.md`. Follow-ups amend the existing change spec, even after it ships: sections are updated in place, a dated Revisions entry is added, and C-numbering continues. A new file is only for a change no existing spec covers. This came from glassline (one 3,681-line `SPEC.md` with dated amendments alongside 30 `specs/<slug>/SPEC.md` folders, and no rule for choosing) and vident (flat `docs/SPEC-<NAME>.md`).
+
+### Criteria → tests
+
+| # | Criterion | Test | Expected |
+|---|---|---|---|
+| C31 | `SPEC-FORMAT.md` has the sections and the location rule; `SKILL.md` refers to it, lists the same sections and no longer lists Test command | None: skill wording, checked by review | refuter finds no gap |
+| C32 | Builder and refuter coverage lists cite criterion IDs; the builder reports every Done-when command; the refuter does not flag Open questions | None: skill wording, checked by review | refuter finds no gap |
+
+### Decisions and non-goals
+
+- One file sized to the change, not Spec Kit's or Kiro's separate requirements, design and tasks files.
+- EARS phrasing is not required.
+- The builder still stops and reports instead of editing the spec as it goes, unlike OpenAI's ExecPlans.
+- This repo keeps its root `SPEC.md` with Revision sections, because that's its existing convention. Moving it is not part of this change.
+- Tests that only grep a skill's wording were removed (C23, C24, C26, C29 and the draft C31/C32 tests). Tests stay for frontmatter and config, licence notices, and the no-user-paths rule.
+- No NOTICE: `SPEC-FORMAT.md` is original wording; it borrows ideas, not text.
+
+### Done when
+
+- `npm test` exits 0.
+- A refuter pass over the skill and role wording finds no gap in C31 and C32.
+- `node bin/lingua-franca.mjs build` succeeds, so `dist/` carries the role changes.

@@ -66,8 +66,9 @@ Do not promote a finding's severity to force another round.
 
 ## Binding decisions
 
-Anything the spec's **Decisions** section settles is not a finding, even if you would
-have decided otherwise. Disagree under Spec issues if it matters. Spec issues are
+Anything the spec's **Decisions and non-goals** section settles is not a finding, even if you would
+have decided otherwise. Neither is an item the spec lists under **Open questions**, unless
+the build contradicts what the spec says about it. Disagree under Spec issues if it matters. Spec issues are
 addressed to the orchestrator and never make the verdict `FAIL` by themselves — a
 code fix cannot fix the spec.
 
@@ -102,7 +103,7 @@ Evidence: <input/state → wrong behavior, or the command that shows it>
 Fix direction: <one line>
 
 ## Spec coverage
-- <criterion> → <test | NOT COVERED | test does not prove it>
+- <criterion ID, e.g. C1> → <test | NOT COVERED | test does not prove it>
 
 ## Spec issues
 <for the orchestrator — or "none">

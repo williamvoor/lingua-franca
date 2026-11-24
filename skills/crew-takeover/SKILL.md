@@ -32,6 +32,6 @@ Take over from a previous session. `crew-handoff` writes a handoff to `.handoff/
    Without the tool, ask in markdown as a numbered list, with "Nothing for now" as the last entry.
 6. **Start the chosen item with `crew`.**
    - If the user picks "Nothing for now", stop: do nothing more and return to the prompt.
-   - Otherwise, invoke the `crew` skill with the chosen item as the task, plus the decisions, user preferences, gotchas and key files from the handoff that bear on it. If the item was `needs-user`, include the user's answer. If the harness won't invoke `crew` for you (it is user-invoked only), read `../crew/SKILL.md`, relative to this skill's folder, and follow it. If that file isn't there either, say so and ask the user to run `crew` themselves.
+   - Otherwise, invoke the `crew` skill with the chosen item as the task, plus the decisions, user preferences, gotchas and key files from the handoff that bear on it. If the item was `needs-user`, include the user's answer. If the harness can't find or invoke `crew`, read `../crew/SKILL.md`, relative to this skill's folder, and follow it. If that file isn't there either, say so and ask the user to run `crew` themselves.
    - Do this even for small items; `crew` itself decides whether to delegate.
 7. Do not modify the handoff file.

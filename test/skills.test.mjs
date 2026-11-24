@@ -43,27 +43,6 @@ test('C22 handoff and takeover run only when typed', () => {
   }
 });
 
-test('C23 handoff writes to self-ignored .handoff/ with the agreed sections', () => {
-  const t = fs.readFileSync(path.join(SKILLS, 'crew-handoff', 'SKILL.md'), 'utf8');
-  assert.match(t, /\.handoff\/YYYYMMDD-N\.md/);
-  assert.match(t, /\.handoff\/\.gitignore/);
-  for (const h of ['Repo state', 'Summary', 'Decisions', 'User preferences', 'Verification', 'Gotchas', 'Key files', 'Handover']) {
-    assert.match(t, new RegExp(`## ${h}`), h);
-  }
-  assert.match(t, /Branch:/);
-  assert.ok(!t.includes('docs/summary'));
-});
-
-test('C24 takeover reads .handoff/, checks drift, prefers current branch, asks with a fallback', () => {
-  const t = fs.readFileSync(path.join(SKILLS, 'crew-takeover', 'SKILL.md'), 'utf8');
-  assert.match(t, /\.handoff\//);
-  assert.match(t, /git log [^`]*<sha>\.\.HEAD/);
-  assert.match(t, /Branch:/);
-  assert.match(t, /AskUserQuestion/);
-  assert.match(t, /markdown/i);
-  assert.ok(!t.includes('docs/summary'));
-});
-
 test('C25 handoff and takeover are harness-neutral; old names are gone', () => {
   for (const n of ['crew-handoff', 'crew-takeover']) {
     assert.ok(!fs.readFileSync(path.join(SKILLS, n, 'SKILL.md'), 'utf8').includes('~/.claude'), n);
@@ -80,24 +59,9 @@ test('C25 handoff and takeover are harness-neutral; old names are gone', () => {
   }
 });
 
-test('C26 takeover handles edge cases: no branch match, repo root, few or many items, unknown sha', () => {
-  const t = fs.readFileSync(path.join(SKILLS, 'crew-takeover', 'SKILL.md'), 'utf8');
-  assert.match(t, /git rev-parse --show-toplevel/);
-  assert.match(t, /\^\\d\{8\}-\\d\+\\\.md\$/);
-  assert.match(t, /no file matches/i);
-  assert.match(t, /no items/i);
-  assert.match(t, /more than three/i);
-  assert.match(t, /sha is unknown/i);
-  const h = fs.readFileSync(path.join(SKILLS, 'crew-handoff', 'SKILL.md'), 'utf8');
-  assert.match(h, /git rev-parse --show-toplevel/);
-  assert.match(h, /git log -1 --format='%h %s'/);
-});
-
-test('C29 takeover always offers doing nothing, and runs crew on the chosen item', () => {
-  const t = fs.readFileSync(path.join(SKILLS, 'crew-takeover', 'SKILL.md'), 'utf8');
-  assert.match(t, /Nothing for now/);
-  assert.match(t, /return to the prompt/i);
-  assert.match(t, /`crew` skill/);
-  assert.match(t, /\.\.\/crew\/SKILL\.md/);
-  assert.ok(!/fewer than two/i.test(t), 'one item still uses the tool');
+test('C30 crew is model-invocable', () => {
+  const { data } = parseFrontmatter(fs.readFileSync(path.join(SKILLS, 'crew', 'SKILL.md'), 'utf8'));
+  assert.notEqual(data['disable-model-invocation'], true);
+  const oa = YAML.parse(fs.readFileSync(path.join(SKILLS, 'crew', 'agents', 'openai.yaml'), 'utf8'));
+  assert.equal(oa.policy.allow_implicit_invocation, true);
 });

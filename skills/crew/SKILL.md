@@ -1,7 +1,6 @@
 ---
 name: crew
 description: Multi-agent pipeline for non-trivial code changes — you orchestrate; scout for locations, researcher for facts, builder to implement a spec, refuter for adversarial review, debugger for root cause.
-disable-model-invocation: true
 ---
 
 # Crew
@@ -68,20 +67,25 @@ by the next agent at that agent's price.
      contracts) → independent of the scout. Dispatch both at once.
 3. **Spec** — you write it, before anything is built. The spec is the contract both the
    builder implements and the refuter grades the build against, so most build/refute
-   loops are really spec gaps. It contains:
+   loops are really spec gaps. Follow `SPEC-FORMAT.md`, next to this file, for the
+   template and for where spec files live. A spec contains:
+   - **Goal** — the problem and the outcome wanted.
    - **Files** to change, with the scout's locations.
-   - **Behavior** — the observable change.
-   - **Criteria → tests.** Each acceptance criterion paired with the test that proves
-     it, including the edge and failure cases you care about. A criterion with no named
+   - **Behavior** — the observable change, including edge and failure cases.
+   - **Criteria → tests.** Each acceptance criterion gets an ID (`C1`, `C2`, …), the
+     test that proves it, and the expected output or error. A criterion with no named
      test is one the refuter will find uncovered, and that is a round you paid for.
-   - **Decisions** — ambiguities you have already resolved, and explicit non-goals.
+   - **Decisions and non-goals** — ambiguities you have already resolved, and explicit
+     non-goals.
      The refuter does not relitigate what is listed here.
-   - **Test command.**
+   - **Done when** — the commands that prove the change is done, and what passing
+     output looks like.
+   - Optional **Open questions** and **Revisions**, as `SPEC-FORMAT.md` describes.
    Format: scale it to the change. A large or load-bearing change gets a SPEC.md file
    and an Architectural Decision Record (ADR) for each decision that meets the bar in the
    `domain-modeling` skill's `ADR-FORMAT.md` ("When to offer an ADR"; use it as the
-   template too). A small change needs neither: a short spec covering the points above,
-   in the refuter's brief, is enough.
+   template too). A small change needs neither: a short spec with the same sections, in
+   the refuter's brief, is enough.
 
    **When the spec hinges on decisions only the user can make** (ambiguous requirements,
    design trade-offs, scope calls), invoke the `grill-with-docs` skill before writing
