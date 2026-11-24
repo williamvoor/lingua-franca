@@ -273,3 +273,75 @@ test('C6 link-skills handles ~/.claude/skills aliased to ~/.agents/skills', () =
   for (const s of SKILLS) assert.equal(fs.readlinkSync(path.join(home, '.agents', 'skills', s)), path.join(root, 'skills', s));
   assert.deepEqual(backups(home), []);
 });
+
+// C27: `install` runs skills.sh for the skills, then installs agents, into one set of harnesses.
+const execWith = (status = 0) => {
+  const calls = [];
+  return { calls, exec: (cmd, args) => { calls.push([cmd, ...args]); return status; } };
+};
+const SKILLS_CMD = ['npx', '--yes', 'skills@1', 'add', 'williamvoor/lingua-franca', '-g', '-y', '--skill', '*'];
+
+test('C27 install runs skills.sh with mapped agents, then installs agents into the same harnesses', () => {
+  const home = homeWith('.claude', '.codex', '.copilot', path.join('.pi', 'agent'));
+  const { exec, calls } = execWith(0);
+  const r = run(main, ['install', '--harness', 'claude,copilot,pi'], { home, exec });
+  assert.equal(r.code, 0, r.err);
+  assert.deepEqual(calls, [[...SKILLS_CMD, '-a', 'claude-code', '-a', 'github-copilot', '-a', 'pi']]);
+  assert.deepEqual(installed(home), ['.claude', '.copilot', path.join('.pi', 'agent')]);
+});
+
+test('C27 install asks once and uses the answer for both skills and agents', () => {
+  const home = homeWith('.claude', '.codex');
+  const { ask, prompts } = askWith('codex');
+  const { exec, calls } = execWith(0);
+  const r = run(main, ['install'], { home, ask, exec });
+  assert.equal(r.code, 0, r.err);
+  assert.equal(prompts.length, 1);
+  assert.deepEqual(calls, [[...SKILLS_CMD, '-a', 'codex']]);
+  assert.deepEqual(installed(home), ['.codex']);
+});
+
+test('C27 install without a TTY uses every detected harness', () => {
+  const home = homeWith('.claude', '.codex');
+  const { exec, calls } = execWith(0);
+  assert.equal(run(main, ['install'], { home, exec }).code, 0);
+  assert.deepEqual(calls, [[...SKILLS_CMD, '-a', 'claude-code', '-a', 'codex']]);
+  assert.deepEqual(installed(home), ['.claude', '.codex']);
+});
+
+test('C27 install stops when skills.sh fails, installing no agents', () => {
+  const home = homeWith('.claude');
+  const r = run(main, ['install', '--harness', 'claude'], { home, exec: execWith(3).exec });
+  assert.equal(r.code, 1);
+  assert.match(r.err, /skills\.sh failed \(exit 3\)/);
+  assert.deepEqual(installed(home), []);
+});
+
+test('C27 install with nothing selected or detected runs nothing', () => {
+  for (const [home, ask] of [[homeWith('.claude'), askWith('').ask], [tmpHome(), null]]) {
+    const { exec, calls } = execWith(0);
+    const r = run(main, ['install'], { home, ask, exec });
+    assert.equal(r.code, 0, r.err);
+    assert.deepEqual(calls, []);
+    assert.deepEqual(installed(home), []);
+  }
+});
+
+test('C27 install --dry-run prints the skills.sh command and writes nothing', () => {
+  const home = homeWith('.claude');
+  const before = snapshot(home);
+  const { exec, calls } = execWith(0);
+  const r = run(main, ['install', '--harness', 'claude', '--dry-run'], { home, exec });
+  assert.equal(r.code, 0, r.err);
+  assert.deepEqual(calls, []);
+  assert.match(r.out, /would run: npx --yes skills@1 add williamvoor\/lingua-franca -g -y --skill '\*' -a claude-code/);
+  assert.match(r.out, /\.claude\/agents\/scout\.md/);
+  assert.ok(r.out.indexOf('would run:') < r.out.indexOf('scout.md'), 'skills step comes first');
+  assert.deepEqual(snapshot(home), before);
+});
+
+test('C27 install rejects --link', () => {
+  const r = run(main, ['install', '--link'], { home: tmpHome(), exec: execWith(0).exec });
+  assert.equal(r.code, 1);
+  assert.match(r.err, /install does not take --link/);
+});

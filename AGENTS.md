@@ -16,6 +16,7 @@ Guidance for coding agents working in this repository.
 npm install
 npm test                                            # node --test "test/**/*.test.mjs"
 node bin/lingua-franca.mjs build                    # render agents into ./dist/ (prunes stale files)
+node bin/lingua-franca.mjs install --dry-run        # skills via skills.sh, then agents
 node bin/lingua-franca.mjs install-agents --dry-run
 node bin/lingua-franca.mjs link-skills --dry-run    # dev: symlink skills into ~/.agents/skills and ~/.claude/skills
 ```

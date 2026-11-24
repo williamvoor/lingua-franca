@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import os from 'node:os';
+import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseRole, HARNESSES } from './frontmatter.mjs';
@@ -12,9 +13,15 @@ export const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.
 // Pi's agent dir is ~/.pi/agent (PI_CODING_AGENT_DIR overrides it; not honoured here).
 const HARNESS_HOME = { claude: '.claude', codex: '.codex', copilot: '.copilot', pi: path.join('.pi', 'agent') };
 
+// skills.sh agent names for our harnesses, and the repo it installs the skills from.
+const SKILLS_AGENT = { claude: 'claude-code', codex: 'codex', copilot: 'github-copilot', pi: 'pi' };
+const SKILLS_SOURCE = 'williamvoor/lingua-franca';
+
 const USAGE = `usage: lingua-franca <command> [options]
 
 commands:
+  install [--harness claude,codex,copilot,pi] [--dry-run]
+                                install the skills (through skills.sh) and the agents, into the same harnesses
   build                         render agent definitions into ./dist/
   install-agents [--link] [--harness claude,codex,copilot,pi] [--dry-run]
                                 without --harness, on a terminal, asks which detected harnesses to use
@@ -106,7 +113,7 @@ function pickHarnesses(detected, { ask, log }) {
   log('Detected harnesses:');
   detected.forEach((h, i) => log(`  ${i + 1}) ${h}`));
   for (;;) {
-    const answer = ask('Install agents into which? Numbers or names, comma-separated, "all", or Enter for none: ');
+    const answer = ask('Install into which? Numbers or names, comma-separated, "all", or Enter for none: ');
     const tokens = (answer ?? '').toLowerCase().split(/[\s,]+/).filter(Boolean);
     if (tokens.includes('all')) return detected;
     const picked = new Set();
@@ -120,16 +127,24 @@ function pickHarnesses(detected, { ask, log }) {
   }
 }
 
+/** The harnesses to install into: --harness, else the picker, else every detected one. [] means none. */
+function resolveHarnesses(opts, { home, log, ask }) {
+  if (opts.harness) return opts.harness;
+  const detected = HARNESSES.filter((h) => fs.existsSync(path.join(home, HARNESS_HOME[h])));
+  if (detected.length === 0) { log('no harness config directory found; nothing to do (use --harness)'); return []; }
+  const harnesses = ask ? pickHarnesses(detected, { ask, log }) : detected;
+  if (harnesses.length === 0) { log('nothing selected; nothing to do'); return []; }
+  if (!ask) log(`installing into detected harnesses: ${harnesses.join(', ')} (use --harness to choose)`);
+  return harnesses;
+}
+
 function installAgents(opts, { home, root, log, ask }) {
   if (opts.link && !isGitClone(root)) throw new Error(`--link needs a git clone; ${root} is not one`);
-  let harnesses = opts.harness;
-  if (!harnesses) {
-    const detected = HARNESSES.filter((h) => fs.existsSync(path.join(home, HARNESS_HOME[h])));
-    if (detected.length === 0) { log('no harness config directory found; nothing to do (use --harness)'); return; }
-    harnesses = ask ? pickHarnesses(detected, { ask, log }) : detected;
-    if (harnesses.length === 0) { log('nothing selected; nothing to do'); return; }
-    if (!ask) log(`installing into detected harnesses: ${harnesses.join(', ')} (use --harness to choose)`);
-  }
+  const harnesses = resolveHarnesses(opts, { home, log, ask });
+  if (harnesses.length) renderAndInstall(opts, harnesses, { home, root, log });
+}
+
+function renderAndInstall(opts, harnesses, { home, root, log }) {
   const roles = loadRoles(root);
   // --link renders into the clone's dist/; otherwise into a fresh temp dir, so an npx run
   // never writes into the user's working directory.
@@ -150,6 +165,29 @@ function installAgents(opts, { home, root, log, ask }) {
   } finally {
     if (!opts.link) fs.rmSync(srcDir, { recursive: true, force: true });
   }
+}
+
+/** Install skills through skills.sh, then agents, into one set of harnesses. */
+function install(opts, { home, root, log, ask, exec }) {
+  if (opts.link) throw new Error('install does not take --link');
+  const harnesses = resolveHarnesses(opts, { home, log, ask });
+  if (harnesses.length === 0) return 0;
+  const args = ['--yes', 'skills@1', 'add', SKILLS_SOURCE, '-g', '-y', '--skill', '*', ...harnesses.flatMap((h) => ['-a', SKILLS_AGENT[h]])];
+  if (opts.dryRun) log(`would run: npx ${args.map((a) => (a === '*' ? "'*'" : a)).join(' ')}`);
+  else {
+    const status = exec('npx', args);
+    if (status !== 0) throw new Error(`skills.sh failed (exit ${status}); agents not installed`);
+  }
+  renderAndInstall(opts, harnesses, { home, root, log });
+  return 0;
+}
+
+/** Run a command with inherited stdio; returns its exit status. */
+function spawnExec(cmd, args) {
+  const r = spawnSync(cmd, args, { stdio: 'inherit' });
+  if (r.error) throw new Error(`could not run ${cmd}: ${r.error.message}`);
+  if (r.signal) throw new Error(`${cmd} was killed by ${r.signal}; agents not installed`);
+  return r.status ?? 1;
 }
 
 function linkSkills(opts, { home, root, log }) {
@@ -176,11 +214,13 @@ function linkSkills(opts, { home, root, log }) {
 /**
  * Run the CLI. Returns an exit code; never calls process.exit.
  * `ask` reads one answer from the user; null means no terminal (or CI is set), so install-agents
- * falls back to every detected harness instead of prompting.
+ * falls back to every detected harness instead of prompting. `exec(cmd, args)` runs a command
+ * and returns its exit status; `install` uses it for skills.sh.
  */
 export function main(argv, {
   home = process.env.HOME, root = PACKAGE_ROOT, cwd = process.cwd(), out = console.log, err = console.error,
   ask = process.stdin.isTTY && process.stdout.isTTY && !process.env.CI ? ttyAsk : null,
+  exec = spawnExec,
 } = {}) {
   const [cmd, ...rest] = argv;
   try {
@@ -191,6 +231,7 @@ export function main(argv, {
       out('rendered agents into ./dist/');
       return 0;
     }
+    if (cmd === 'install') return install(parseArgs(rest), { home, root, log: out, ask, exec });
     if (cmd === 'install-agents') { installAgents(parseArgs(rest), { home, root, log: out, ask }); return 0; }
     if (cmd === 'link-skills') {
       const opts = parseArgs(rest);

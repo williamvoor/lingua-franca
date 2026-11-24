@@ -1,6 +1,6 @@
 # SPEC: restructure into `lingua-franca`, a harness-neutral skills repo
 
-Status: built, revision 3. Amended during the build (see "Build amendments"). Revisions 4 (keeping `dist/` fresh) and 5 (choosing harnesses at install time) are specified at the end.
+Status: built, revision 3. Amended during the build (see "Build amendments"). Revisions 4 (keeping `dist/` fresh), 5 (choosing harnesses at install time) and 6 (one install command) are specified at the end.
 
 ## Goal
 
@@ -203,3 +203,35 @@ Before release, check this list by hand with a one-off diff against upstream (`.
 - No arrow-key multi-select: it would need raw-mode handling or a dependency. A numbered prompt is enough for four entries.
 - The skills.sh side is documented, not changed.
 - No agent detection, unlike skills.sh. An agent running the CLI under a pseudo-terminal waits at the prompt; the README tells it to pass `--harness`. `ttyAsk` has no automated test; it was checked by hand under `script(1)`.
+
+## Revision 6: one command for skills and agents
+
+skills.sh 1.9.0 has no post-install hook (checked in its source: `add` copies skill folders and runs nothing from the source repo), so `npx skills add` cannot install the agents. Instead, the CLI gets an `install` command that runs skills.sh and then installs the agents.
+
+### Files
+
+| Path | Change |
+|---|---|
+| `src/cli.mjs` | `install` command; harness resolution split out of `install-agents`; `main()` takes `exec` |
+| `test/install.test.mjs` | New tests C27 |
+| `README.md`, `AGENTS.md` | Document `install` |
+
+### Behavior
+
+21. **`install [--harness …] [--dry-run]`.** Resolves the harnesses once, exactly as `install-agents` does (Behaviors 18–19). Then it runs `npx --yes skills@1 add williamvoor/lingua-franca -g -y --skill '*'` with one `-a` per harness (claude → `claude-code`, codex → `codex`, copilot → `github-copilot`, pi → `pi`), and then installs the agents into the same harnesses. With no harness selected or detected, it runs nothing.
+22. If skills.sh exits non-zero, `install` exits 1 and installs no agents.
+23. `--dry-run` prints the skills.sh command instead of running it, and dry-runs the agents. `--link` is rejected.
+24. `main()` takes `exec(cmd, args) → status` (default: `spawnSync` with inherited stdio).
+
+### Criteria → tests
+
+| # | Criterion | Test |
+|---|---|---|
+| C27 | Mapped `-a` agents and the same harnesses for agents; one prompt; no TTY uses all detected; skills.sh failure stops before agents; nothing selected or detected runs nothing; `--dry-run` prints and writes nothing; `--link` rejected | `install.test.mjs` |
+
+### Decisions and non-goals
+
+- The skills source is the GitHub repo, not the package's local path: under `npx` the package lives in npx's cache, and skills.sh symlinks would point into it.
+- skills.sh is pinned to major version 1, the version whose flags were checked.
+- Not pinned: the skills ref. `npx github:…#vX.Y.Z` pins the agents, but the skills come from the default branch. Accepted for now; no release tags exist yet.
+- `spawnExec` has no automated test; the tests inject `exec`.

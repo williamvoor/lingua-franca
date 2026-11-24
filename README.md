@@ -17,6 +17,17 @@ Skills and agent definitions for coding agents, written once and installed into 
 
 Supported platforms: macOS and Linux. Requires Node 22 or later.
 
+### Skills and agents in one command
+
+```sh
+npx github:williamvoor/lingua-franca install --dry-run   # see what would change
+npx github:williamvoor/lingua-franca install
+```
+
+This picks the harnesses once (the same way as `install-agents` below, including `--harness`), runs `npx --yes skills@1 add williamvoor/lingua-franca -g -y --skill '*'` with the matching `-a` agents, then installs the agent definitions into the same harnesses. If skills.sh fails, no agents are installed. skills.sh has no post-install hook, so `npx skills add` on its own installs only the skills. The skills always come from the default branch, even if you pin the CLI with `#vX.Y.Z`.
+
+The two steps can also be run separately:
+
 ### Skills
 
 ```sh
@@ -36,7 +47,7 @@ npx github:williamvoor/lingua-franca install-agents
 
 This renders the five roles for Claude Code, Codex, Copilot CLI and Pi (`~/.claude/agents`, `~/.codex/agents`, `~/.copilot/agents`, `~/.pi/agent/agents`). On a terminal, it lists the harnesses whose config directory already exists and asks which to install into, even if only one is found and under `--dry-run`; nothing is selected by default. Without a terminal (a pipe, most agent shells) or with `CI` set, it installs into all detected harnesses. An agent whose shell is a pseudo-terminal should pass `--harness`, or it will wait at the prompt. Use `--harness claude,codex,copilot,pi` to skip the question, or to install into a harness that wasn't detected. Pin a version with `github:williamvoor/lingua-franca#vX.Y.Z`.
 
-> Not yet verified: that `npx github:` runs the package's `bin`. If it doesn't, clone the repo and run `node bin/lingua-franca.mjs install-agents`.
+> Not yet verified: that `npx github:` runs the package's `bin`. If it doesn't, clone the repo and run `node bin/lingua-franca.mjs install` (or `install-agents`).
 
 Files this tool owns that already exist and differ are moved to `~/.lingua-franca-backup/<timestamp>/` before being replaced; restore them by hand. Files with other names are never touched. `CLAUDE_CONFIG_DIR`, `CODEX_HOME` and `PI_CODING_AGENT_DIR` are ignored; everything goes under `$HOME`.
 
