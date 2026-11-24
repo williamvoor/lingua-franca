@@ -18,7 +18,7 @@ Supported platforms: macOS and Linux. Requires Node 22 or later.
 ### Skills
 
 ```sh
-npx skills add wvoorsluys/lingua-franca -g
+npx skills add williavoor/lingua-franca -g
 ```
 
 This uses [skills.sh](https://skills.sh), which installs into each harness it detects.
@@ -28,11 +28,11 @@ This uses [skills.sh](https://skills.sh), which installs into each harness it de
 ### Agent definitions (for `crew`)
 
 ```sh
-npx github:wvoorsluys/lingua-franca install-agents --dry-run   # see what would change
-npx github:wvoorsluys/lingua-franca install-agents
+npx github:williavoor/lingua-franca install-agents --dry-run   # see what would change
+npx github:williavoor/lingua-franca install-agents
 ```
 
-This renders the five roles and installs them into `~/.claude/agents`, `~/.codex/agents`, `~/.copilot/agents` and `~/.pi/agent/agents`, for each harness whose config directory already exists. Use `--harness claude,codex,copilot,pi` to choose explicitly. Pin a version with `github:wvoorsluys/lingua-franca#vX.Y.Z`.
+This renders the five roles and installs them into `~/.claude/agents`, `~/.codex/agents`, `~/.copilot/agents` and `~/.pi/agent/agents`, for each harness whose config directory already exists. Use `--harness claude,codex,copilot,pi` to choose explicitly. Pin a version with `github:williavoor/lingua-franca#vX.Y.Z`.
 
 > Not yet verified: that `npx github:` runs the package's `bin`. If it doesn't, clone the repo and run `node bin/lingua-franca.mjs install-agents`.
 
@@ -65,7 +65,7 @@ Pipeline: locate → establish facts → write spec (`SPEC.md` + ADRs) → build
 ## Development
 
 ```sh
-git clone https://github.com/wvoorsluys/lingua-franca
+git clone https://github.com/williavoor/lingua-franca
 cd lingua-franca
 npm install
 npm test
