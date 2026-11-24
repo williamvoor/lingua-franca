@@ -326,3 +326,57 @@ On a terminal, `install` used to ask once and pass `-a` to skills.sh, so skills.
 - `npm test` exits 0.
 - A refuter pass over the skill and role wording finds no gap in C31 and C32.
 - `node bin/lingua-franca.mjs build` succeeds, so `dist/` carries the role changes.
+
+## Revision 11: milestones, one ID scheme, and a briefer `crew`
+
+`crew` never said when or how to split a change, and it gave IDs only to criteria. In glassline, vident, gambiarra and fish-project, orchestrators split work under six names (milestone, slice, phase, stage, batch, part) and made up ID prefixes as they went. glassline's `glimmer-tune/SPEC.md` uses 14 prefixes, and `D1` there is a criterion, a fact and a decision. In `explorer/SPEC.md`, `O1` is a criterion, while in `sql-tab/SPEC.md` it is a decision. One unit was "slice 4" in one file and "phase 3" in another. Only gambiarra was consistent, with milestones and `C`/`A` IDs, because its `AGENTS.md` and its build prompt defined them. `crew` also used "task, stage, or batch" and "task split" without defining them, and the fish single-prompt run named its units "stage A/B".
+
+Now a change can have **milestones**, with one rule for when to split, and every spec uses one ID scheme.
+
+### Files
+
+| Path | Change |
+|---|---|
+| `skills/crew/SPEC-FORMAT.md` | Add an IDs rule, an optional Milestones section with its template, and the per-milestone Done when |
+| `skills/crew/SKILL.md` | Step 3 lists Milestones; a short "Milestones" subsection gives when to split and the per-milestone loop; `:155` "task or batch" and `:164` "task split" use the term |
+| `skills/crew/roles/builder.md` | Build only the milestone named in the brief; Coverage cites that milestone's criteria |
+| `skills/crew/roles/refuter.md` | Grade only the named milestone; flag IDs outside the scheme as Spec issues |
+| `skills/crew/roles/{scout,researcher,debugger}.md` | Brevity pass only (41) |
+| `SPEC.md` | This revision |
+
+### Behavior
+
+35. **IDs.** A spec has one ID space. `C<n>` is a criterion, `D<n>` a decision, `Q<n>` an open question and `M<n>` a milestone. Nothing else takes a prefix: no topic, section or per-round letters. Numbers continue across milestones and revisions, and an ID is never renumbered or reused. A dropped item keeps its ID and is marked "(dropped)". Revisions stay dated entries without IDs. When amending a spec written before this rule, keep its existing IDs and use the scheme for new items.
+36. **When to split.** Split a change into milestones only when its parts can each be built, refuted and verified on their own, and one of these holds: the user asks; a later part depends on what an earlier part finds out (a probe, a measurement, a user decision); or the change is too big for one builder pass and one review. As a guide, that is well beyond the builder threshold in step 4, for example several new modules or about 1,500+ lines. Otherwise, don't split. Order milestones by dependency first, then by risk, putting the riskiest first.
+37. **Milestones in the spec.** Milestones are sections of one change spec, not separate files. A `## Milestones` table has the columns `M`, Scope, Criteria (the C-IDs) and Done when (any check beyond the spec-wide Done when). Each criterion belongs to exactly one milestone. Shared sections (Goal, Files, Decisions) cover the whole change. Only the next milestone needs finished criteria before it is built. Later milestones can be scope only, and they get their criteria before they are built.
+38. **Per-milestone loop.** Each milestone goes through build, refute, triage and a rerun of the suite on its own, as a single change would. It gets a fresh builder and refuter, because resuming is for the same milestone only. The fix-round caps count per milestone. When the milestone ends, the orchestrator reports it and **stops for the user** before the next milestone, unless the user has said to run through. A build that changes later milestones amends the spec before the next one starts.
+39. **Builder.** The builder is briefed with the spec and one milestone. It builds only that milestone's scope, and its Coverage lists only that milestone's criteria. Work from a later milestone is scope creep. The builder lists it under Noticed and does not build it.
+40. **Refuter.** The refuter is briefed with the spec, the milestone and that milestone's diff. It grades only that milestone's criteria. A later milestone's criteria are not NOT COVERED. These are Spec issues: a new ID outside the scheme, one ID used for two things, a renumbered ID, and, when the spec has milestones, a criterion in no milestone or in two. Items 37–40 apply only to a spec with milestones.
+41. **Brevity.** `SKILL.md`, `SPEC-FORMAT.md` and the five role bodies are rewritten to use fewer words. Every rule, threshold, report section and fallback stays. Only repetition, explanation that restates a rule, and filler go. Frontmatter is unchanged.
+
+### Criteria → tests
+
+| # | Criterion | Test | Expected |
+|---|---|---|---|
+| C33 | `SPEC-FORMAT.md` states the ID scheme, the legacy rule and the dropped-ID rule (35), and the Milestones section with its template, its split rule and the order rule (36, 37) | None: skill wording, checked by review | refuter finds no gap |
+| C34 | `SKILL.md` lists Milestones in step 3 and gives the per-milestone loop with the user stop (38). "task or batch" and "task split" use "milestone". No other unit word ("slice", "stage", "phase", "batch") is used for planned work in `skills/crew/` | None: skill wording, checked by review; `grep -rniwE 'slices?\|stages?\|phases?\|batch(es)?' skills/crew` shows no planning use | refuter finds no gap |
+| C35 | `builder.md` and `refuter.md` carry 39 and 40, including the four ID Spec issues | None: skill wording, checked by review | refuter finds no gap |
+| C36 | A spec with no milestones reads exactly as before, apart from the ID rule. Nothing in the format or the roles requires milestones | None: checked by review | refuter finds no gap |
+| C37 | The word count of `skills/crew/` (SKILL.md, SPEC-FORMAT.md, roles/*.md) falls, even with 35–40 added, and no rule from before is lost | `wc -w` before and after; a refuter pass compares the old and new text rule by rule | lower count; refuter finds no dropped rule |
+
+### Decisions and non-goals
+
+- D1 **"Milestone" is the term.** It is the user's own word in gambiarra and vident, and it is the one name that stayed stable.
+- D2 **Sections in one spec, not a file per milestone.** This follows "Prefer amending an existing change spec" in `SPEC-FORMAT.md`, and it keeps one ID space. gambiarra's file-per-milestone layout came from its own `AGENTS.md`, which still wins as a repo convention.
+- D3 **Stop for the user between milestones by default.** Both repos where the user set the split asked for this (gambiarra `SPEC.md:352`, vident `AGENTS.md:67`).
+- D4 **Milestone membership is a column, not part of the ID.** IDs like `A17-M2` (glassline) are what this rule replaces.
+- D5 **No ID-checking test.** Following Revision 10, which removed tests that only grep a skill's wording, the refuter checks IDs.
+- Not done: migrating specs in other repos, a `scripts/` checker, sub-milestones (M5a), or parallel builders per milestone. Building stays serial.
+- This repo's own `SPEC.md` is not renumbered. Its Revision sections are not milestones.
+
+### Done when
+
+- `npm test` exits 0, with the same pass count as before, because no tests are added or removed.
+- A refuter pass over the diff in `skills/crew/` finds no gap in C33–C37.
+- `wc -w skills/crew/SKILL.md skills/crew/SPEC-FORMAT.md skills/crew/roles/*.md` totals under the 6,112 words before this change.
+- `node bin/lingua-franca.mjs build` succeeds, so `dist/` carries the role changes.
