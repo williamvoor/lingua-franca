@@ -1,12 +1,12 @@
 ---
-name: takeover
-description: Take over from a previous session by reading the latest handoff in .handoff/ (written by handoff), checking it against the repo as it is now, and asking which pending item to start.
+name: crew-takeover
+description: Take over from a previous session by reading the latest handoff in .handoff/ (written by crew-handoff), checking it against the repo as it is now, and asking which pending item to start.
 disable-model-invocation: true
 ---
 
-# takeover
+# crew-takeover
 
-Take over from a previous session. `handoff` writes a handoff to `.handoff/` in place of compacting the context; this skill reads the latest one, checks it against the repo, and turns its handover into an agenda.
+Take over from a previous session. `crew-handoff` writes a handoff to `.handoff/` in place of compacting the context; this skill reads the latest one, checks it against the repo, and turns its handover into an agenda.
 
 ## Instructions
 

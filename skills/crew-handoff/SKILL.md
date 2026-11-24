@@ -1,12 +1,12 @@
 ---
-name: handoff
-description: Hand off the current session, as an alternative to compacting the context. Writes .handoff/YYYYMMDD-N.md with repo state, a summary, decisions, user preferences, verification, gotchas, key files and an ordered handover, so a fresh session can continue with takeover.
+name: crew-handoff
+description: Hand off the current session, as an alternative to compacting the context. Writes .handoff/YYYYMMDD-N.md with repo state, a summary, decisions, user preferences, verification, gotchas, key files and an ordered handover, so a fresh session can continue with crew-takeover.
 disable-model-invocation: true
 ---
 
-# handoff
+# crew-handoff
 
-Hand off this session: write what a fresh agent needs to continue, to a new file in `.handoff/`. This replaces compacting the context; a fresh session picks it up with `takeover`.
+Hand off this session: write what a fresh agent needs to continue, to a new file in `.handoff/`. This replaces compacting the context; a fresh session picks it up with `crew-takeover`.
 
 ## Instructions
 
@@ -64,7 +64,7 @@ Open questions:
 
 Rules for the sections:
 
-- **Repo state**: outside a git repo, write `Not a git repo` and omit the three lines. On a detached HEAD write `Branch: (detached)`; in a repo with no commits write `HEAD: (no commits)`. Keep the `Branch:` label exactly as shown; `takeover` matches on it.
+- **Repo state**: outside a git repo, write `Not a git repo` and omit the three lines. On a detached HEAD write `Branch: (detached)`; in a repo with no commits write `HEAD: (no commits)`. Keep the `Branch:` label exactly as shown; `crew-takeover` matches on it.
 - **Gotchas**: omit the section when there are none.
 - **Key files**: only the files the next agent needs. Leave out files read only as a format reference or for background. Add line numbers where they save a search.
 - **Handover**: every item gets one status. `blocked` names what it waits on; `needs-user` names the decision.

@@ -6,7 +6,7 @@ import { main, PACKAGE_ROOT } from '../src/cli.mjs';
 import { assertUnder, apply, plan } from '../src/install.mjs';
 import { tmpHome, snapshot, fakeRoot, run } from './helpers.mjs';
 
-const SKILLS = ['crew', 'domain-modeling', 'grill-with-docs', 'grilling', 'handoff', 'takeover'];
+const SKILLS = ['crew', 'crew-handoff', 'crew-takeover', 'domain-modeling', 'grill-with-docs', 'grilling'];
 const backups = (home) => {
   const b = path.join(home, '.lingua-franca-backup');
   return fs.existsSync(b) ? fs.readdirSync(b) : [];
