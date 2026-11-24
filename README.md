@@ -23,7 +23,7 @@ Supported platforms: macOS and Linux. Requires Node 22 or later.
 npx skills add williamvoor/lingua-franca -g
 ```
 
-This uses [skills.sh](https://skills.sh), which installs into each harness it detects.
+This uses [skills.sh](https://skills.sh). When it detects two or more harnesses it asks which to install into. With only one detected, or when run from inside an agent, it installs without asking. To choose up front, pass `-a`, for example `-a claude-code codex github-copilot pi`.
 
 > Not yet verified: whether skills.sh copies each skill's `roles/` folder and `NOTICE.md`, and which harnesses besides Claude Code, Codex and Copilot CLI read the shared `~/.agents/skills` directory.
 
@@ -34,7 +34,7 @@ npx github:williamvoor/lingua-franca install-agents --dry-run   # see what would
 npx github:williamvoor/lingua-franca install-agents
 ```
 
-This renders the five roles and installs them into `~/.claude/agents`, `~/.codex/agents`, `~/.copilot/agents` and `~/.pi/agent/agents`, for each harness whose config directory already exists. Use `--harness claude,codex,copilot,pi` to choose explicitly. Pin a version with `github:williamvoor/lingua-franca#vX.Y.Z`.
+This renders the five roles for Claude Code, Codex, Copilot CLI and Pi (`~/.claude/agents`, `~/.codex/agents`, `~/.copilot/agents`, `~/.pi/agent/agents`). On a terminal, it lists the harnesses whose config directory already exists and asks which to install into, even if only one is found and under `--dry-run`; nothing is selected by default. Without a terminal (a pipe, most agent shells) or with `CI` set, it installs into all detected harnesses. An agent whose shell is a pseudo-terminal should pass `--harness`, or it will wait at the prompt. Use `--harness claude,codex,copilot,pi` to skip the question, or to install into a harness that wasn't detected. Pin a version with `github:williamvoor/lingua-franca#vX.Y.Z`.
 
 > Not yet verified: that `npx github:` runs the package's `bin`. If it doesn't, clone the repo and run `node bin/lingua-franca.mjs install-agents`.
 

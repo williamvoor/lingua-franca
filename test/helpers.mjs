@@ -28,8 +28,9 @@ export function fakeRoot(repo, { git = true } = {}) {
   return root;
 }
 
+/** Run main with captured output. No TTY prompt unless the test passes `ask`. */
 export function run(main, argv, opts) {
   const out = [], err = [];
-  const code = main(argv, { ...opts, out: (s) => out.push(s), err: (s) => err.push(s) });
+  const code = main(argv, { ask: null, ...opts, out: (s) => out.push(s), err: (s) => err.push(s) });
   return { code, out: out.join('\n'), err: err.join('\n') };
 }

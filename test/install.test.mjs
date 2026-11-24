@@ -146,6 +146,112 @@ test('C9 unknown harness is rejected', () => {
   assert.equal(run(main, ['install-agents', '--harness', 'gemini'], { home: tmpHome() }).code, 1);
 });
 
+test('C9 an empty --harness list is rejected', () => {
+  const r = run(main, ['install-agents', '--harness', ' , '], { home: tmpHome() });
+  assert.equal(r.code, 1);
+  assert.match(r.err, /--harness needs a value/);
+});
+
+// C21: with a TTY and no --harness, install-agents asks which detected harnesses to use.
+const askWith = (...answers) => {
+  const prompts = [];
+  return { prompts, ask: (q) => { prompts.push(q); return answers.length ? answers.shift() : null; } };
+};
+const homeWith = (...dirs) => {
+  const home = tmpHome();
+  for (const d of dirs) fs.mkdirSync(path.join(home, d), { recursive: true });
+  return home;
+};
+const installed = (home) => ['.claude', '.codex', '.copilot', path.join('.pi', 'agent')]
+  .filter((d) => fs.existsSync(path.join(home, d, 'agents')));
+
+test('C21 picker lists only detected harnesses and installs the chosen ones', () => {
+  const home = homeWith('.claude', '.codex', '.copilot');
+  const { ask, prompts } = askWith('1,3');
+  const r = run(main, ['install-agents'], { home, ask });
+  assert.equal(r.code, 0, r.err);
+  assert.match(r.out, /1\) claude/);
+  assert.match(r.out, /2\) codex/);
+  assert.match(r.out, /3\) copilot/);
+  assert.doesNotMatch(r.out, /\d\) pi/);
+  assert.equal(prompts.length, 1);
+  assert.deepEqual(installed(home), ['.claude', '.copilot']);
+});
+
+test('C21 picker accepts names and "all"', () => {
+  let home = homeWith('.claude', '.codex');
+  run(main, ['install-agents'], { home, ask: askWith('codex').ask });
+  assert.deepEqual(installed(home), ['.codex']);
+  for (const answer of [' All ', 'codex, all']) {
+    home = homeWith('.claude', '.codex');
+    run(main, ['install-agents'], { home, ask: askWith(answer).ask });
+    assert.deepEqual(installed(home), ['.claude', '.codex'], answer);
+  }
+});
+
+test('C21 nothing is preselected: empty answer or EOF installs nothing', () => {
+  for (const answer of ['', null]) {
+    const home = homeWith('.claude', '.codex');
+    const r = run(main, ['install-agents'], { home, ask: askWith(answer).ask });
+    assert.equal(r.code, 0, r.err);
+    assert.match(r.out, /nothing selected/);
+    assert.deepEqual(installed(home), []);
+  }
+});
+
+test('C21 a single detected harness is still asked about', () => {
+  const home = homeWith('.claude');
+  const { ask, prompts } = askWith('');
+  run(main, ['install-agents'], { home, ask });
+  assert.equal(prompts.length, 1);
+  assert.deepEqual(installed(home), []);
+});
+
+test('C21 invalid answers re-prompt; undetected or unknown names are invalid', () => {
+  const home = homeWith('.claude', '.codex');
+  const { ask, prompts } = askWith('4', 'pi', 'gemini', '1');
+  const r = run(main, ['install-agents'], { home, ask });
+  assert.equal(r.code, 0, r.err);
+  assert.equal(prompts.length, 4);
+  assert.match(r.out, /invalid/);
+  assert.deepEqual(installed(home), ['.claude']);
+});
+
+test('C21 --harness skips the picker', () => {
+  const home = homeWith('.claude', '.codex');
+  const { ask, prompts } = askWith('1');
+  run(main, ['install-agents', '--harness', 'codex'], { home, ask });
+  assert.equal(prompts.length, 0);
+  assert.deepEqual(installed(home), ['.codex']);
+});
+
+test('C21 no TTY (ask null) installs into every detected harness', () => {
+  const home = homeWith('.claude', '.codex');
+  const r = run(main, ['install-agents'], { home });
+  assert.equal(r.code, 0, r.err);
+  assert.match(r.out, /installing into detected harnesses: claude, codex/);
+  assert.deepEqual(installed(home), ['.claude', '.codex']);
+});
+
+test('C21 no detected harness: no prompt, nothing to do', () => {
+  const home = tmpHome();
+  const { ask, prompts } = askWith('1');
+  const r = run(main, ['install-agents'], { home, ask });
+  assert.equal(prompts.length, 0);
+  assert.match(r.out, /no harness config directory found/);
+});
+
+test('C21 --dry-run still asks, and writes nothing', () => {
+  const home = homeWith('.claude', '.codex');
+  const before = snapshot(home);
+  const { ask, prompts } = askWith('all');
+  const r = run(main, ['install-agents', '--dry-run'], { home, ask });
+  assert.equal(prompts.length, 1);
+  assert.match(r.out, /\.claude\/agents\/scout\.md/);
+  assert.match(r.out, /\.codex\/agents\/scout\.toml/);
+  assert.deepEqual(snapshot(home), before);
+});
+
 test('C10 install code writes only under the injected home', () => {
   const home = tmpHome();
   assert.throws(() => assertUnder(home, path.join(home, '..', 'x')), /outside/);

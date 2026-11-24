@@ -17,6 +17,7 @@ const USAGE = `usage: lingua-franca <command> [options]
 commands:
   build                         render agent definitions into ./dist/
   install-agents [--link] [--harness claude,codex,copilot,pi] [--dry-run]
+                                without --harness, on a terminal, asks which detected harnesses to use
   link-skills [--dry-run]       (dev) symlink skills/* into ~/.agents/skills and ~/.claude/skills
 `;
 
@@ -67,16 +68,68 @@ function parseArgs(args) {
       const v = a.includes('=') ? a.slice(a.indexOf('=') + 1) : args[++i];
       if (!v) throw new Error('--harness needs a value');
       opts.harness = v.split(',').map((s) => s.trim()).filter(Boolean);
+      if (opts.harness.length === 0) throw new Error('--harness needs a value');
       for (const h of opts.harness) if (!HARNESSES.includes(h)) throw new Error(`unknown harness "${h}"`);
     } else throw new Error(`unknown option "${a}"`);
   }
   return opts;
 }
 
-function installAgents(opts, { home, root, log }) {
+/**
+ * Read one line from the terminal, synchronously, so main() can stay synchronous.
+ * Returns null on EOF.
+ */
+function ttyAsk(question) {
+  process.stdout.write(question);
+  const buf = Buffer.alloc(1);
+  const bytes = [];
+  const line = () => Buffer.from(bytes).toString('utf8');
+  for (;;) {
+    let n;
+    try { n = fs.readSync(0, buf, 0, 1, null); } catch (e) {
+      // fd 0 may be non-blocking if a parent set O_NONBLOCK; wait briefly instead of spinning.
+      if (e.code === 'EAGAIN') { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20); continue; }
+      throw e;
+    }
+    if (n === 0) return bytes.length ? line() : null;
+    if (buf[0] === 0x0a) return line();
+    bytes.push(buf[0]);
+  }
+}
+
+/**
+ * Ask which of the detected harnesses to install into. Nothing is preselected: an empty
+ * answer or EOF selects none. Accepts numbers or names, comma- or space-separated, or "all".
+ * Re-asks on an invalid answer.
+ */
+function pickHarnesses(detected, { ask, log }) {
+  log('Detected harnesses:');
+  detected.forEach((h, i) => log(`  ${i + 1}) ${h}`));
+  for (;;) {
+    const answer = ask('Install agents into which? Numbers or names, comma-separated, "all", or Enter for none: ');
+    const tokens = (answer ?? '').toLowerCase().split(/[\s,]+/).filter(Boolean);
+    if (tokens.includes('all')) return detected;
+    const picked = new Set();
+    const bad = tokens.filter((t) => {
+      const h = /^\d+$/.test(t) ? detected[Number(t) - 1] : detected.find((d) => d === t);
+      if (h) picked.add(h);
+      return !h;
+    });
+    if (bad.length === 0) return detected.filter((h) => picked.has(h));
+    log(`invalid choice: ${bad.join(', ')}`);
+  }
+}
+
+function installAgents(opts, { home, root, log, ask }) {
   if (opts.link && !isGitClone(root)) throw new Error(`--link needs a git clone; ${root} is not one`);
-  const harnesses = opts.harness ?? HARNESSES.filter((h) => fs.existsSync(path.join(home, HARNESS_HOME[h])));
-  if (harnesses.length === 0) { log('no harness config directory found; nothing to do (use --harness)'); return; }
+  let harnesses = opts.harness;
+  if (!harnesses) {
+    const detected = HARNESSES.filter((h) => fs.existsSync(path.join(home, HARNESS_HOME[h])));
+    if (detected.length === 0) { log('no harness config directory found; nothing to do (use --harness)'); return; }
+    harnesses = ask ? pickHarnesses(detected, { ask, log }) : detected;
+    if (harnesses.length === 0) { log('nothing selected; nothing to do'); return; }
+    if (!ask) log(`installing into detected harnesses: ${harnesses.join(', ')} (use --harness to choose)`);
+  }
   const roles = loadRoles(root);
   // --link renders into the clone's dist/; otherwise into a fresh temp dir, so an npx run
   // never writes into the user's working directory.
@@ -120,8 +173,15 @@ function linkSkills(opts, { home, root, log }) {
   apply(plan(items), { home, dryRun: opts.dryRun, log });
 }
 
-/** Run the CLI. Returns an exit code; never calls process.exit. */
-export function main(argv, { home = process.env.HOME, root = PACKAGE_ROOT, cwd = process.cwd(), out = console.log, err = console.error } = {}) {
+/**
+ * Run the CLI. Returns an exit code; never calls process.exit.
+ * `ask` reads one answer from the user; null means no terminal (or CI is set), so install-agents
+ * falls back to every detected harness instead of prompting.
+ */
+export function main(argv, {
+  home = process.env.HOME, root = PACKAGE_ROOT, cwd = process.cwd(), out = console.log, err = console.error,
+  ask = process.stdin.isTTY && process.stdout.isTTY && !process.env.CI ? ttyAsk : null,
+} = {}) {
   const [cmd, ...rest] = argv;
   try {
     if (!home) throw new Error('HOME is not set');
@@ -131,7 +191,7 @@ export function main(argv, { home = process.env.HOME, root = PACKAGE_ROOT, cwd =
       out('rendered agents into ./dist/');
       return 0;
     }
-    if (cmd === 'install-agents') { installAgents(parseArgs(rest), { home, root, log: out }); return 0; }
+    if (cmd === 'install-agents') { installAgents(parseArgs(rest), { home, root, log: out, ask }); return 0; }
     if (cmd === 'link-skills') {
       const opts = parseArgs(rest);
       if (opts.link || opts.harness) throw new Error('link-skills only takes --dry-run');

@@ -1,6 +1,6 @@
 # SPEC: restructure into `lingua-franca`, a harness-neutral skills repo
 
-Status: built, revision 3. Amended during the build (see "Build amendments"). Revision 4 (keeping `dist/` fresh) is specified at the end.
+Status: built, revision 3. Amended during the build (see "Build amendments"). Revisions 4 (keeping `dist/` fresh) and 5 (choosing harnesses at install time) are specified at the end.
 
 ## Goal
 
@@ -171,3 +171,35 @@ Before release, check this list by hand with a one-off diff against upstream (`.
 - Rebuilding is manual: after a role edit, pull or branch switch, run `build`. Git hooks and a `build --watch` mode were built and then removed at the user's request; the user prefers manual installation.
 - No `build --check`: a plain `build` is as cheap as a check and also fixes the drift, and `dist/` is gitignored so CI has nothing to check.
 - `build` prunes `./dist/{claude,codex,copilot,pi}/` in whatever directory it runs. It is meant for the clone; running it in another project with its own `dist/claude/` would prune there. Accepted.
+
+## Revision 5: choosing harnesses at install time
+
+`install-agents` used to install into every detected harness without asking. Now it asks. Skills come from skills.sh, which a repo cannot configure. skills.sh 1.9.0 already shows a picker when it detects two or more agents, preselecting only the user's previous choice. With exactly one detected it installs there without asking, and when run inside an AI agent it skips the prompt.
+
+### Files
+
+| Path | Change |
+|---|---|
+| `src/cli.mjs` | Harness picker; `main()` takes `ask` |
+| `test/install.test.mjs`, `test/helpers.mjs` | New tests C21; `run()` passes `ask: null` unless the test overrides it |
+| `README.md` | Corrects the skills.sh description; documents the picker |
+
+### Behavior
+
+18. **Picker.** If `--harness` is omitted, stdin and stdout are both TTYs and `CI` is unset, `install-agents` lists the detected harnesses, numbered, and asks which to install into. Answers are numbers or names, separated by commas or spaces, or `all` (anywhere in the list selects every detected harness). Repeats are harmless. Nothing is preselected: an empty answer or EOF installs nothing and exits 0. An unknown or undetected choice re-asks. It asks even when only one harness is detected, and under `--dry-run` too. With no harness detected, it doesn't ask.
+19. **No TTY, or `CI` set.** It installs into every detected harness, as before, and logs which ones.
+20. `main()` takes `ask(question) → string | null` (default: a synchronous TTY line reader when both stdin and stdout are TTYs and `CI` is unset, else `null`). `main` stays synchronous. An empty `--harness` list (`--harness ,`) is rejected.
+
+### Criteria → tests
+
+| # | Criterion | Test |
+|---|---|---|
+| C21 | Lists only detected harnesses; installs the chosen subset; accepts names and `all`; empty or EOF installs nothing; one detected harness still asks; invalid answers re-ask; `--harness` skips the picker; no TTY installs all detected; none detected never asks; `--dry-run` asks and writes nothing | `install.test.mjs` |
+
+### Decisions and non-goals
+
+- Only detected harnesses are offered, with none ticked (user's choice). Undetected harnesses still need `--harness`.
+- Without a TTY the old behavior stays, so scripts and agents keep working (user's choice).
+- No arrow-key multi-select: it would need raw-mode handling or a dependency. A numbered prompt is enough for four entries.
+- The skills.sh side is documented, not changed.
+- No agent detection, unlike skills.sh. An agent running the CLI under a pseudo-terminal waits at the prompt; the README tells it to pass `--harness`. `ttyAsk` has no automated test; it was checked by hand under `script(1)`.
