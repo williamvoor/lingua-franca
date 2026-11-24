@@ -11,7 +11,7 @@ const names = fs.readdirSync(SKILLS).filter((n) => fs.statSync(path.join(SKILLS,
 const DERIVED = ['grilling', 'grill-with-docs', 'domain-modeling'];
 
 test('C11 SKILL.md name matches dir; disable-model-invocation matches openai.yaml', () => {
-  assert.deepEqual(names.sort(), ['crew', 'domain-modeling', 'grill-with-docs', 'grilling']);
+  assert.deepEqual(names.sort(), ['crew', 'domain-modeling', 'grill-with-docs', 'grilling', 'handoff', 'takeover']);
   for (const n of names) {
     const { data } = parseFrontmatter(fs.readFileSync(path.join(SKILLS, n, 'SKILL.md'), 'utf8'));
     assert.equal(data.name, n);
@@ -34,4 +34,61 @@ test('C14 crew SKILL.md has no SendMessage and no ~/.claude', () => {
   const t = fs.readFileSync(path.join(SKILLS, 'crew', 'SKILL.md'), 'utf8');
   assert.ok(!t.includes('SendMessage'));
   assert.ok(!t.includes('~/.claude'));
+});
+
+test('C22 handoff and takeover run only when typed', () => {
+  for (const n of ['handoff', 'takeover']) {
+    const { data } = parseFrontmatter(fs.readFileSync(path.join(SKILLS, n, 'SKILL.md'), 'utf8'));
+    assert.equal(data['disable-model-invocation'], true, n);
+  }
+});
+
+test('C23 handoff writes to self-ignored .handoff/ with the agreed sections', () => {
+  const t = fs.readFileSync(path.join(SKILLS, 'handoff', 'SKILL.md'), 'utf8');
+  assert.match(t, /\.handoff\/YYYYMMDD-N\.md/);
+  assert.match(t, /\.handoff\/\.gitignore/);
+  for (const h of ['Repo state', 'Summary', 'Decisions', 'User preferences', 'Verification', 'Gotchas', 'Key files', 'Handover']) {
+    assert.match(t, new RegExp(`## ${h}`), h);
+  }
+  assert.match(t, /Branch:/);
+  assert.ok(!t.includes('docs/summary'));
+});
+
+test('C24 takeover reads .handoff/, checks drift, prefers current branch, asks with a fallback', () => {
+  const t = fs.readFileSync(path.join(SKILLS, 'takeover', 'SKILL.md'), 'utf8');
+  assert.match(t, /\.handoff\//);
+  assert.match(t, /git log [^`]*<sha>\.\.HEAD/);
+  assert.match(t, /Branch:/);
+  assert.match(t, /AskUserQuestion/);
+  assert.match(t, /markdown/i);
+  assert.ok(!t.includes('docs/summary'));
+});
+
+test('C25 handoff and takeover are harness-neutral; old names are gone', () => {
+  for (const n of ['handoff', 'takeover']) {
+    assert.ok(!fs.readFileSync(path.join(SKILLS, n, 'SKILL.md'), 'utf8').includes('~/.claude'), n);
+  }
+  assert.ok(!/docs\//.test(fs.readFileSync(path.join(SKILLS, 'takeover', 'SKILL.md'), 'utf8')), 'takeover docs/ fallback');
+  const files = [
+    ...names.flatMap((n) => [path.join(SKILLS, n, 'SKILL.md'), path.join(SKILLS, n, 'agents', 'openai.yaml')]),
+    path.join(PACKAGE_ROOT, 'README.md'),
+    path.join(PACKAGE_ROOT, 'SPEC.md'),
+  ];
+  for (const f of files) {
+    const t = fs.readFileSync(f, 'utf8');
+    assert.ok(!/summarize-chat|read-summary/.test(t), f);
+  }
+});
+
+test('C26 takeover handles edge cases: no branch match, repo root, few or many items, unknown sha', () => {
+  const t = fs.readFileSync(path.join(SKILLS, 'takeover', 'SKILL.md'), 'utf8');
+  assert.match(t, /git rev-parse --show-toplevel/);
+  assert.match(t, /\^\\d\{8\}-\\d\+\\\.md\$/);
+  assert.match(t, /no file matches/i);
+  assert.match(t, /fewer than two/i);
+  assert.match(t, /more than four/i);
+  assert.match(t, /sha is unknown/i);
+  const h = fs.readFileSync(path.join(SKILLS, 'handoff', 'SKILL.md'), 'utf8');
+  assert.match(h, /git rev-parse --show-toplevel/);
+  assert.match(h, /git log -1 --format='%h %s'/);
 });

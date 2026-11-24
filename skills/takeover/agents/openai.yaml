@@ -1,0 +1,5 @@
+interface:
+  display_name: "Takeover"
+  short_description: "Take over from the latest handoff in .handoff/"
+policy:
+  allow_implicit_invocation: false

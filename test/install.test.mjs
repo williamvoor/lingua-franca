@@ -6,7 +6,7 @@ import { main, PACKAGE_ROOT } from '../src/cli.mjs';
 import { assertUnder, apply, plan } from '../src/install.mjs';
 import { tmpHome, snapshot, fakeRoot, run } from './helpers.mjs';
 
-const SKILLS = ['crew', 'domain-modeling', 'grill-with-docs', 'grilling'];
+const SKILLS = ['crew', 'domain-modeling', 'grill-with-docs', 'grilling', 'handoff', 'takeover'];
 const backups = (home) => {
   const b = path.join(home, '.lingua-franca-backup');
   return fs.existsSync(b) ? fs.readdirSync(b) : [];
@@ -57,7 +57,7 @@ test('C6 real dir, foreign symlink, broken symlink and chained symlink are backe
   const [stamp] = backups(home);
   assert.match(stamp, /^\d{4}-\d\d-\d\dT.*-\d+$/);
   const bdir = path.join(home, '.lingua-franca-backup', stamp, dir.replaceAll('/', '_'));
-  assert.deepEqual(fs.readdirSync(bdir).sort(), SKILLS);
+  assert.deepEqual(fs.readdirSync(bdir).sort(), ['crew', 'domain-modeling', 'grill-with-docs', 'grilling']);
   assert.equal(fs.readFileSync(path.join(bdir, 'grilling', 'SKILL.md'), 'utf8'), 'old');
   assert.equal(fs.readlinkSync(path.join(bdir, 'crew')), hop);
   assert.equal(fs.readlinkSync(path.join(bdir, 'grill-with-docs')), path.join(home, 'missing'));

@@ -1,0 +1,5 @@
+interface:
+  display_name: "Handoff"
+  short_description: "Hand off the session to .handoff/ instead of compacting"
+policy:
+  allow_implicit_invocation: false
