@@ -32,7 +32,7 @@ Commit the current tree as the baseline. The repo has no commits yet, and the pl
 ## Behavior
 
 1. **Skill layout.** Each skill lives at `skills/<name>/SKILL.md`, with its reference files and its `NOTICE.md` beside it.
-2. **Public skills install:** `npx skills add williavoor/lingua-franca -g`. Our CLI does not install skills for public users.
+2. **Public skills install:** `npx skills add williamvoor/lingua-franca -g`. Our CLI does not install skills for public users.
 3. **Role file.** YAML frontmatter with `name` and `description` (required), then optional `claude:`, `codex:` and `copilot:` maps of native fields. The body is the prompt. Parsing and emitting use the `yaml` package.
 4. **Rendering.** Each role renders to three files:
    - `claude/<name>.md`: YAML frontmatter with `name`, `description` and the `claude:` fields, then the body.
@@ -58,7 +58,7 @@ Commit the current tree as the baseline. The repo has no commits yet, and the pl
    - **Foreign or differing:** a real file or directory, a symlink resolving elsewhere, or a broken symlink. Move it to `~/.lingua-franca-backup/<ISO timestamp + pid>/<destination dir with / replaced by _>/<name>`, then create the new target.
    - **Name not owned by this repo:** never touched.
 10. **Home directory.** It is resolved once from `HOME` and passed to all install code as a parameter. `CLAUDE_CONFIG_DIR` and `CODEX_HOME` are ignored for now, and this is documented.
-11. **Running without npm:** `npx github:williavoor/lingua-franca <command>[#vX.Y.Z]`.
+11. **Running without npm:** `npx github:williamvoor/lingua-franca <command>[#vX.Y.Z]`.
 
 ## Licence
 
