@@ -19,7 +19,7 @@ Commit the current tree as the baseline. The repo has no commits yet, and the pl
 | `skills/crew/` | Move here from `plugins/crew/skills/crew/`. Add `agents/openai.yaml` with `policy.allow_implicit_invocation: false` to match `disable-model-invocation: true` |
 | `skills/crew/roles/{scout,researcher,refuter,debugger}.md` | Canonical role files. Their content comes from `plugins/crew/agents/*.md`, reshaped as in Behavior 3. Claude tools, model aliases and other fields stay unchanged |
 | `skills/crew/SKILL.md` | Add the missing-agents fallback (Behavior 8). Drop "ship with this plugin". Make the wording harness-neutral (no `SendMessage` and no `~/.claude` paths). The role table names model tiers per harness honestly |
-| `skills/{crew-handoff,crew-takeover}/` | Session handoff pair, an alternative to compaction. `crew-handoff` writes `.handoff/YYYYMMDD-N.md` (self-ignored via `.handoff/.gitignore`); `crew-takeover` reads the latest, checks drift against git, and asks which item to start. Both have `disable-model-invocation: true` and `allow_implicit_invocation: false` |
+| `skills/{crew-handoff,crew-takeover}/` | Session handoff pair, an alternative to compaction. `crew-handoff` writes `.handoff/YYYYMMDD-N.md` (self-ignored via `.handoff/.gitignore`); `crew-takeover` reads the latest, checks drift against git, asks which item to start (always offering "Nothing for now"), and starts it with `crew`. Both have `disable-model-invocation: true` and `allow_implicit_invocation: false` |
 | `skills/{grilling,grill-with-docs,domain-modeling}/NOTICE.md` | Per-folder notice with Matt Pocock's MIT copyright and permission text, plus the file's own modifications (see Licence) |
 | `NOTICE.md` (root) | Lists every derived file and its real modifications. States that the root `LICENSE` covers everything else |
 | `bin/lingua-franca.mjs`, `src/*.mjs`, `package.json` | Node CLI. `package.json` declares `bin`, `files` (`bin`, `src`, `skills`, `NOTICE.md`), `engines.node >= 22`, and the `yaml` dependency |
@@ -254,3 +254,23 @@ On a terminal, `install` used to ask once and pass `-a` to skills.sh, so skills.
 ### Decisions and non-goals
 
 - Not done: reading back what was picked in skills.sh. skills.sh 1.9.0 saves `lastSelectedAgents` in `~/.agents/.skill-lock.json` (or under `$XDG_STATE_HOME/skills/`), but (a) it locks Codex, Copilot and Pi as "always included" and leaves them out of that list, (b) it writes the list only when its picker is shown (at least two agents detected, no `-y`), so the list may be left over from an earlier run, and (c) the field is undocumented. A second prompt is more reliable than guessing.
+
+## Revision 8: takeover hands off to `crew`
+
+`crew-takeover` used to stop after the user picked an item. Now it starts the item with `crew`, and every question offers a way out.
+
+### Behavior
+
+27. **Way out.** The question always ends with "Nothing for now", which stops and returns to the prompt. Since that option takes a slot, the tool shows the recommended item and the next two (not three); one item is enough to use the tool. With no items, the question is plain text.
+28. **Start with `crew`.** After the user picks an item, `crew-takeover` invokes the `crew` skill with that item and the handoff context that bears on it. `crew` is user-invoked only (`disable-model-invocation: true`), so where the harness refuses, the agent reads `../crew/SKILL.md` relative to the takeover skill's folder and follows it.
+
+### Criteria → tests
+
+| # | Criterion | Test |
+|---|---|---|
+| C29 | Takeover offers "Nothing for now" and returns to the prompt on it; otherwise runs `crew`, with the `../crew/SKILL.md` fallback | `skills.test.mjs` (C26 updated) |
+
+### Decisions and non-goals
+
+- `crew` keeps `disable-model-invocation: true`; the file fallback avoids making it model-invocable everywhere.
+- The fallback assumes both skills were installed side by side, as skills.sh does.

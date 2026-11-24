@@ -85,10 +85,19 @@ test('C26 takeover handles edge cases: no branch match, repo root, few or many i
   assert.match(t, /git rev-parse --show-toplevel/);
   assert.match(t, /\^\\d\{8\}-\\d\+\\\.md\$/);
   assert.match(t, /no file matches/i);
-  assert.match(t, /fewer than two/i);
-  assert.match(t, /more than four/i);
+  assert.match(t, /no items/i);
+  assert.match(t, /more than three/i);
   assert.match(t, /sha is unknown/i);
   const h = fs.readFileSync(path.join(SKILLS, 'crew-handoff', 'SKILL.md'), 'utf8');
   assert.match(h, /git rev-parse --show-toplevel/);
   assert.match(h, /git log -1 --format='%h %s'/);
+});
+
+test('C29 takeover always offers doing nothing, and runs crew on the chosen item', () => {
+  const t = fs.readFileSync(path.join(SKILLS, 'crew-takeover', 'SKILL.md'), 'utf8');
+  assert.match(t, /Nothing for now/);
+  assert.match(t, /return to the prompt/i);
+  assert.match(t, /`crew` skill/);
+  assert.match(t, /\.\.\/crew\/SKILL\.md/);
+  assert.ok(!/fewer than two/i.test(t), 'one item still uses the tool');
 });

@@ -9,7 +9,7 @@ Skills and agent definitions for coding agents, written once and installed into 
 | `grill-with-docs` | `grilling` plus `domain-modeling`: writes ADRs and a glossary as you go |
 | `domain-modeling` | Build and sharpen a project's domain model (`CONTEXT.md`, ADRs) |
 | `crew-handoff` | Hand off a session instead of compacting: writes repo state, decisions, verification, key files and an ordered handover to `.handoff/YYYYMMDD-N.md` (git-ignored) |
-| `crew-takeover` | Take over in a fresh session: reads the latest handoff, checks it against the repo, and asks which pending item to start |
+| `crew-takeover` | Take over in a fresh session: reads the latest handoff, checks it against the repo, asks which pending item to start (or none), and starts it with `crew` |
 
 `grilling`, `grill-with-docs` and `domain-modeling` are derived from [mattpocock/skills](https://github.com/mattpocock/skills) by Matt Pocock (MIT). See [NOTICE.md](NOTICE.md).
 
