@@ -24,7 +24,7 @@ npx github:williamvoor/lingua-franca install --dry-run   # see what would change
 npx github:williamvoor/lingua-franca install
 ```
 
-This picks the harnesses once (the same way as `install-agents` below, including `--harness`), runs `npx --yes skills@1 add williamvoor/lingua-franca -g -y --skill '*'` with the matching `-a` agents, then installs the agent definitions into the same harnesses. If skills.sh fails, no agents are installed. skills.sh has no post-install hook, so `npx skills add` on its own installs only the skills. The skills always come from the default branch, even if you pin the CLI with `#vX.Y.Z`.
+On a terminal without `--harness`, this runs `npx --yes skills@1 add williamvoor/lingua-franca -g --skill '*'` so skills.sh shows its own agent prompt, then asks again (the same prompt as `install-agents` below) which harnesses get the agent definitions. skills.sh doesn't report what was picked, so the second question can't be skipped. In skills.sh's prompt, Codex, Copilot and Pi are always included; only Claude Code is optional. With `--harness`, or without a terminal, the harnesses are picked once (from `--harness` or every detected harness) and passed to skills.sh as `-y` plus the matching `-a` agents. If skills.sh fails, no agents are installed. skills.sh has no post-install hook, so `npx skills add` on its own installs only the skills. The skills always come from the default branch, even if you pin the CLI with `#vX.Y.Z`.
 
 The two steps can also be run separately:
 

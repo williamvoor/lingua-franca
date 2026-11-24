@@ -21,7 +21,8 @@ const USAGE = `usage: lingua-franca <command> [options]
 
 commands:
   install [--harness claude,codex,copilot,pi] [--dry-run]
-                                install the skills (through skills.sh) and the agents, into the same harnesses
+                                install the skills (through skills.sh), then the agents;
+                                on a terminal without --harness, each step asks which harnesses
   build                         render agent definitions into ./dist/
   install-agents [--link] [--harness claude,codex,copilot,pi] [--dry-run]
                                 without --harness, on a terminal, asks which detected harnesses to use
@@ -167,18 +168,32 @@ function renderAndInstall(opts, harnesses, { home, root, log }) {
   }
 }
 
-/** Install skills through skills.sh, then agents, into one set of harnesses. */
+/**
+ * Install skills through skills.sh, then agents. On a terminal without --harness, skills.sh shows
+ * its own agent prompt, then we ask again for the agents: skills.sh does not report what was picked.
+ * Otherwise the harnesses are resolved once and passed to skills.sh as -a.
+ */
 function install(opts, { home, root, log, ask, exec }) {
   if (opts.link) throw new Error('install does not take --link');
-  const harnesses = resolveHarnesses(opts, { home, log, ask });
-  if (harnesses.length === 0) return 0;
-  const args = ['--yes', 'skills@1', 'add', SKILLS_SOURCE, '-g', '-y', '--skill', '*', ...harnesses.flatMap((h) => ['-a', SKILLS_AGENT[h]])];
+  const interactive = Boolean(ask) && !opts.harness;
+  let harnesses = interactive ? null : resolveHarnesses(opts, { home, log, ask });
+  if (harnesses?.length === 0) return 0;
+  const dry = opts.dryRun ? ' (dry run: nothing changed)' : '';
+  log('==> Installing skills (via skills.sh)');
+  const args = ['--yes', 'skills@1', 'add', SKILLS_SOURCE, '-g', '--skill', '*'];
+  if (!interactive) args.push('-y', ...harnesses.flatMap((h) => ['-a', SKILLS_AGENT[h]]));
   if (opts.dryRun) log(`would run: npx ${args.map((a) => (a === '*' ? "'*'" : a)).join(' ')}`);
   else {
     const status = exec('npx', args);
     if (status !== 0) throw new Error(`skills.sh failed (exit ${status}); agents not installed`);
   }
+  log(`==> Skills installed${dry}`);
+  log(`==> Installing subagents (${loadRoles(root).map((r) => r.name).join(', ')})`);
+  if (interactive) harnesses = resolveHarnesses(opts, { home, log, ask });
+  if (harnesses.length === 0) { log('==> No subagents installed'); return 0; }
+  log(`installing subagents into: ${harnesses.join(', ')}`);
   renderAndInstall(opts, harnesses, { home, root, log });
+  log(`==> Subagents installed${dry}`);
   return 0;
 }
 

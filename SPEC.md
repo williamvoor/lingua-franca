@@ -1,6 +1,6 @@
 # SPEC: restructure into `lingua-franca`, a harness-neutral skills repo
 
-Status: built, revision 3. Amended during the build (see "Build amendments"). Revisions 4 (keeping `dist/` fresh), 5 (choosing harnesses at install time) and 6 (one install command) are specified at the end.
+Status: built, revision 3. Amended during the build (see "Build amendments"). Revisions 4 (keeping `dist/` fresh), 5 (choosing harnesses at install time), 6 (one install command) and 7 (skills.sh's own prompt) are specified at the end.
 
 ## Goal
 
@@ -235,3 +235,22 @@ skills.sh 1.9.0 has no post-install hook (checked in its source: `add` copies sk
 - skills.sh is pinned to major version 1, the version whose flags were checked.
 - Not pinned: the skills ref. `npx github:…#vX.Y.Z` pins the agents, but the skills come from the default branch. Accepted for now; no release tags exist yet.
 - `spawnExec` has no automated test; the tests inject `exec`.
+
+## Revision 7: skills.sh's own prompt on a terminal
+
+On a terminal, `install` used to ask once and pass `-a` to skills.sh, so skills.sh never showed its own prompt. Now skills.sh asks first, and the CLI asks again for the agents.
+
+### Behavior
+
+25. **On a terminal, without `--harness`:** `install` runs `npx --yes skills@1 add williamvoor/lingua-franca -g --skill '*'` (no `-y`, no `-a`), so skills.sh shows its own prompt. When it succeeds, `install` asks which harnesses get the agents, exactly as `install-agents` does (Behavior 18). Choosing none installs only the skills. If skills.sh fails, nothing is asked. This replaces Behavior 21's single prompt.
+26. With `--harness`, or without a terminal, Behavior 21 is unchanged, except that `-y` now comes after `--skill '*'`.
+
+### Criteria → tests
+
+| # | Criterion | Test |
+|---|---|---|
+| C28 | On a terminal: skills.sh runs without `-y`/`-a` before our prompt; agents go into the answer; an empty answer installs only skills; a skills.sh failure asks nothing. `--harness` on a terminal does not prompt | `install.test.mjs` (C27 tests, updated) |
+
+### Decisions and non-goals
+
+- Not done: reading back what was picked in skills.sh. skills.sh 1.9.0 saves `lastSelectedAgents` in `~/.agents/.skill-lock.json` (or under `$XDG_STATE_HOME/skills/`), but (a) it locks Codex, Copilot and Pi as "always included" and leaves them out of that list, (b) it writes the list only when its picker is shown (at least two agents detected, no `-y`), so the list may be left over from an earlier run, and (c) the field is undocumented. A second prompt is more reliable than guessing.
