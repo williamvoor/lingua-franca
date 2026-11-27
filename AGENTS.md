@@ -35,5 +35,5 @@ Run `npm test` after any change to skills, roles or the CLI.
 - **`ADR-FORMAT.md` lives only in `domain-modeling`.** `crew` refers to it by skill name; don't copy it back.
 - **`AskUserQuestion` fits only discrete choices** (at most 4 questions per call, 2–4 options each). Keep a markdown fallback for open-ended questions and harnesses without the tool.
 - **Releases are git tags** (`vX.Y.Z`), matching `version` in `package.json`. No npm publish.
-- **`dist/` is generated and linked into harnesses.** Rebuilding is manual by choice: run `build` after role changes. Never hand-edit `dist/`.
+- **`dist/` is generated; never hand-edit it.** Rebuilding is manual by choice. `install-agents` copies agent files into each harness by default, so after role changes run `build` then `install-agents`. Only `install-agents --link` symlinks them to `dist/`, where `build` alone is enough.
 - **macOS and Linux only.**
