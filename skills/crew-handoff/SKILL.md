@@ -10,11 +10,12 @@ Hand off this session: write what a fresh agent needs to continue, to a new file
 
 ## Instructions
 
-1. Work **from the current conversation context**. Do not re-read files that were already read in this session; the point is to capture what is already known, cheaply. The one exception is repo state: if the working directory is a git repo, run `git branch --show-current`, `git log -1 --format='%h %s'` and `git status --short`, so that claims like "committed" or "uncommitted" are true when written.
-2. Write the file in the format below. The summary is **300 words or less**; every other section is terse bullets, uncapped, because the detail is the point. Use absolute dates, never "today" or "yesterday".
-3. Determine the filename: `.handoff/YYYYMMDD-N.md`, where `.handoff/` is at the repo root (`git rev-parse --show-toplevel`) in a git repo, else in the working directory, `YYYYMMDD` is today's date, and `N` is the next unused sequence number for that date. Check `.handoff/` for existing `<today>-*.md` files and increment past the highest, compared as a number; use `1` if there are none.
-4. Create `.handoff/` if it does not exist. If `.handoff/.gitignore` does not exist, write it with the single line `*`, so git ignores the whole folder without touching the project's own `.gitignore`. Then write the file.
-5. Tell the user the path you wrote.
+1. Work **from the current conversation context**; do not re-read files. The one exception is repo state: in a git repo, run `git branch --show-current`, `git log -1 --format='%h %s'` and `git status --short`, so claims like "uncommitted" are true when written.
+2. Write the file in the format below. Use absolute dates.
+3. Path: `.handoff/YYYYMMDD-N.md` at the repo root (`git rev-parse --show-toplevel`), else in the working directory. `N` is one past the highest existing N for today, compared as a number, or `1`.
+4. Create `.handoff/` if needed. If `.handoff/.gitignore` is missing, write it with the single line `*`. Then write the file and tell the user its path.
+
+**Keep it lean.** The next session already loads CLAUDE.md and AGENTS.md, and `crew-takeover` re-runs `git status`. Write each fact once, in one section. Leave out what those already hold, finished work that doesn't affect what comes next, and the story of how the session got here. Keep the detail that would cost a search or a wrong turn to rediscover.
 
 ## Format
 
@@ -25,11 +26,11 @@ Hand off this session: write what a fresh agent needs to continue, to a new file
 
 - Branch: <branch>
 - HEAD: <short sha> <subject>
-- Status: <git status --short, or "clean">
+- Status: <clean, or changed paths grouped compactly, e.g. `src/{a,b}.ts`; mark changes that are not from this session>
 
 ## Summary
 
-<300 words or less: what this session set out to do and what happened.>
+<150 words or less: the goal, where it stands now, and anything a later section can't express.>
 
 ## Decisions
 
@@ -37,7 +38,7 @@ Hand off this session: write what a fresh agent needs to continue, to a new file
 
 ## User preferences
 
-- <Constraints or preferences the user stated, e.g. "commit only on request".>
+- <Preferences stated this session that CLAUDE.md and AGENTS.md don't already hold.>
 
 ## Verification
 
@@ -50,11 +51,11 @@ Hand off this session: write what a fresh agent needs to continue, to a new file
 
 ## Key files
 
-- `<path>:<line>`: <why the next agent needs it, or how it changed (created / changed / deleted)>.
+- `<path>:<line>`: <why the next agent needs it, or how it changed>.
 
 ## Handover
 
-1. [ready | blocked | needs-user] <task>. Put the recommended next step first.
+1. [ready | blocked | needs-user] <task>. Recommended next step first.
 
 Open questions:
 
@@ -62,9 +63,9 @@ Open questions:
 - Agent can settle: <question>
 ```
 
-Rules for the sections:
+Rules:
 
-- **Repo state**: outside a git repo, write `Not a git repo` and omit the three lines. On a detached HEAD write `Branch: (detached)`; in a repo with no commits write `HEAD: (no commits)`. Keep the `Branch:` label exactly as shown; `crew-takeover` matches on it.
-- **Gotchas**: omit the section when there are none.
-- **Key files**: only the files the next agent needs. Leave out files read only as a format reference or for background. Add line numbers where they save a search.
-- **Handover**: every item gets one status. `blocked` names what it waits on; `needs-user` names the decision.
+- **Repo state**: outside a git repo, write `Not a git repo` and omit the three lines. Detached HEAD: `Branch: (detached)`; no commits: `HEAD: (no commits)`. Keep the `Branch:` label exactly; `crew-takeover` matches on it.
+- Omit **User preferences**, **Gotchas** or **Open questions** when empty.
+- **Key files**: only those the next agent needs, not ones read for background. Add line numbers where they save a search.
+- **Handover**: pending items only. `blocked` names what it waits on; `needs-user` names the decision.
