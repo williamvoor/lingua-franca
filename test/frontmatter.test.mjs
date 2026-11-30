@@ -26,3 +26,9 @@ test('C40 role name is a safe slug', () => {
   }
   for (const ok of ['scout', 'crew-x', '0a']) assert.equal(parseRole(role(ok)).name, ok);
 });
+
+test('C47 leftover copilot block is ignored', () => {
+  const r = parseRole('---\nname: x\ndescription: d\ncopilot:\n  tools: [read]\n---\nb');
+  assert.equal(r.name, 'x');
+  assert.equal(r.description, 'd');
+});

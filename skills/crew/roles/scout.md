@@ -5,10 +5,6 @@ claude:
   tools: Read, Bash
   model: haiku
   effort: medium
-copilot:
-  tools:
-    - read
-    - execute
 pi:
   tools:
     - read

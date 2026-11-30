@@ -451,3 +451,58 @@ A pre-publication review found three risks in the CLI. `install` runs whatever `
 ### Revisions
 
 - 2026-11-30: refuter review. Behavior 46 now ignores malformed manifest entries (they could crash `build` or prune partway), and the Files row for `apply` no longer claims a backup check that Behavior 45 never asked for. IDs added: C44.
+
+## Revision 14: drop Copilot CLI
+
+The user asked to remove Copilot CLI support. After this, agent definitions render for Claude Code, Codex and Pi only, `install` no longer passes `-a github-copilot` to skills.sh, and no live doc claims Copilot support. Earlier sections of this log stay as written.
+
+### Files
+
+| Path | Change |
+|---|---|
+| `src/frontmatter.mjs:14` | Drop `'copilot'` from `HARNESSES` |
+| `src/render.mjs:9,75` | Delete `renderCopilot` and `TARGETS.copilot` |
+| `src/cli.mjs:14,17,28,32` | Delete the `copilot` entries in `HARNESS_HOME` and `SKILLS_AGENT`; usage text lists `claude,codex,pi` |
+| `skills/crew/roles/{scout,researcher,builder,refuter,debugger}.md` | Delete each `copilot:` block |
+| `skills/crew/SKILL.md:22-24` | Harness-caveat prose without Copilot; Pi keeps its own caveats (no edit tool on read-only roles but can write through the shell; named agents need pi-subagents) |
+| `test/render.test.mjs`, `test/roles.test.mjs`, `test/install.test.mjs`, `test/cli.test.mjs`, `test/dist.test.mjs` | Remove Copilot fixtures, imports, the C4 Copilot test and `COPILOT_TOOLS`; rewrite C7, C8, C15, C16/C43, C21, C27 without Copilot (substitute `pi` or `.pi` where a third harness is needed to keep the test's point); add C45, C46 |
+| `README.md`, `AGENTS.md`, `CONTEXT.md` | Remove Copilot from harness lists, the "Copilot tools" table column, install text and lessons. README Uninstall keeps one `~/.copilot/agents/...agent.md` line, commented as left by v0.1.0 |
+| `package.json:9` | Drop the `copilot-cli` keyword |
+| `docs/diagrams/crew-architecture.mmd:9,24` | Remove the Copilot label and node. The `.svg` is not regenerated (non-goal) |
+
+### Behavior
+
+47. `HARNESSES` is `['claude', 'codex', 'pi']`. `build` writes only `dist/{claude,codex,pi}`. It does not prune an existing `dist/copilot/`: Behavior 46 ignores manifest entries outside `HARNESSES`, so leftovers are removed by hand (`rm -rf dist/copilot`).
+48. `--harness copilot` fails with the existing `unknown harness "copilot"` error, exit non-zero, before anything is written.
+49. With `--harness` omitted, an existing `~/.copilot` is ignored: not listed in the picker, nothing written there.
+50. `install` never passes `github-copilot` to skills.sh.
+51. A role file that still has a `copilot:` block parses without error; the block is ignored like any unknown key (no new strictness).
+
+### Criteria → tests
+
+| # | Criterion | Test | Expected |
+|---|---|---|---|
+| C45 | `install-agents --harness copilot --dry-run` is rejected | `test/install.test.mjs` "C45 copilot is not a harness" | exit ≠ 0; stderr contains `unknown harness "copilot"`; fake home unchanged |
+| C46 | No Copilot in the shipped surface | `test/roles.test.mjs` "C46 no copilot references" | `rg -i copilot` equivalent over `src/`, `bin/`, `skills/`, `package.json` finds nothing |
+| C21 (updated) | Picker with `.claude`, `.codex`, `.copilot` present lists only claude and codex | existing C21 test, rewritten | no `copilot` line in picker output; `.copilot` untouched |
+| C27 (updated) | skills.sh args map only claude/codex/pi; with `.claude` and `.copilot` present, no `--harness`, no TTY, only claude is detected | existing C27 test plus a detection case | detection case: skills.sh args are exactly `-a claude-code`; `.copilot/agents` not written |
+| C47 | A role with a leftover `copilot:` block parses (Behavior 51) | `test/frontmatter.test.mjs` "C47 leftover copilot block is ignored" | `parseRole` returns name and description, no throw |
+| C15 (updated) | `build` writes `dist/{claude,codex,pi}` and no `dist/copilot` files | `test/cli.test.mjs` C15 | three dirs with renders; no `*.agent.md` |
+
+### Decisions and non-goals
+
+- D11 **No cleanup of existing Copilot installs.** `install-agents` doesn't touch `~/.copilot`; the README Uninstall line covers files from v0.1.0.
+- D12 **SPEC.md history and `docs/adr/0001` are not edited;** this revision supersedes them. The untracked `docs/crew-non-coding-brainstorm-prompt.md` is out of scope.
+- Not done: version bump or tag (release is a separate step), regenerating `crew-architecture.svg`, rejecting leftover `copilot:` blocks.
+
+### Done when
+
+- `npm test` exits 0 with `fail 0`.
+- `rg -i copilot src bin skills package.json AGENTS.md CONTEXT.md` prints nothing; in `README.md` only the commented Uninstall line matches.
+- `node bin/lingua-franca.mjs build` writes nothing under `dist/copilot/`, and the new manifest lists no `copilot/` entry.
+- `node bin/lingua-franca.mjs install-agents --harness copilot --dry-run` exits non-zero with `unknown harness "copilot"`.
+
+### Revisions
+
+- 2026-11-30: build found that Behavior 46's manifest guard skips non-harness entries, so `build` can't prune `dist/copilot/`. Behavior 47 and Done when now leave that to a manual `rm -rf dist/copilot`, which keeps the C44 hardening intact. IDs changed: none.
+- 2026-11-30: refuter review. C27 with an explicit `--harness` passed on the old code too, so it now names a detection case; C47 covers Behavior 51. IDs added or changed: C27, C47.

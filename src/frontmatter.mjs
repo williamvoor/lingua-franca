@@ -11,7 +11,7 @@ export function parseFrontmatter(text) {
   return { data, body: text.slice(m[0].length) };
 }
 
-export const HARNESSES = ['claude', 'codex', 'copilot', 'pi'];
+export const HARNESSES = ['claude', 'codex', 'pi'];
 const NAME = /^[a-z0-9][a-z0-9-]*$/;
 
 /** Parse a role file: name and description are required; harness blocks are optional maps. */

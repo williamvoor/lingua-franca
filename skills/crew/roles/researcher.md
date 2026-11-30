@@ -5,12 +5,6 @@ claude:
   tools: Read, Glob, Grep, Bash, WebFetch, WebSearch
   model: sonnet
   effort: medium
-copilot:
-  tools:
-    - read
-    - search
-    - execute
-    - web
 pi:
   tools:
     - read

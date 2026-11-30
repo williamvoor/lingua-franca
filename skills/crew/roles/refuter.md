@@ -5,11 +5,6 @@ claude:
   model: sonnet
   tools: Read, Glob, Grep, Bash
   effort: high
-copilot:
-  tools:
-    - read
-    - search
-    - execute
 pi:
   tools:
     - read

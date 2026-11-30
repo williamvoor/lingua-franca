@@ -17,14 +17,6 @@ const EXPECTED = {
   builder: { tools: 'Read, Write, Edit, Glob, Grep, Bash, NotebookEdit', model: 'opus', effort: 'low' },
 };
 
-const COPILOT_TOOLS = {
-  scout: ['read', 'execute'],
-  researcher: ['read', 'search', 'execute', 'web'],
-  refuter: ['read', 'search', 'execute'],
-  debugger: ['read', 'edit', 'search', 'execute'],
-  builder: ['read', 'edit', 'search', 'execute'],
-};
-
 // Pi tool names. researcher's web tools come from pi-web-access, which pi-subagents loads
 // only into background children, hence async.
 const PI_TOOLS = {
@@ -47,10 +39,16 @@ test('C13 SKILL.md references every role file, and each parses and renders', () 
     assert.ok(c.body.trim().length > 100);
     const t = parseToml(TARGETS.codex.render(role));
     assert.equal(t.developer_instructions, role.body);
-    const p = parseFrontmatter(TARGETS.copilot.render(role));
-    assert.deepEqual(p.data.tools, COPILOT_TOOLS[role.name]);
     const pi = parseFrontmatter(TARGETS.pi.render(role));
     const piExtra = role.name === 'researcher' ? { async: true } : {};
     assert.deepEqual(pi.data, { name: role.name, description: role.description, tools: PI_TOOLS[role.name], ...piExtra });
   }
+});
+
+test('C46 no copilot references in the shipped surface', () => {
+  const files = (p) => (fs.statSync(p).isDirectory() ? fs.readdirSync(p).flatMap((f) => files(path.join(p, f))) : [p]);
+  const hits = ['src', 'bin', 'skills', 'package.json'].flatMap((p) => files(path.join(PACKAGE_ROOT, p)))
+    .filter((f) => /copilot/i.test(fs.readFileSync(f, 'utf8')))
+    .map((f) => path.relative(PACKAGE_ROOT, f));
+  assert.deepEqual(hits, []);
 });

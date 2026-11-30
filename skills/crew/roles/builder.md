@@ -5,12 +5,6 @@ claude:
   model: opus
   tools: Read, Write, Edit, Glob, Grep, Bash, NotebookEdit
   effort: low
-copilot:
-  tools:
-    - read
-    - edit
-    - search
-    - execute
 pi:
   tools:
     - read
