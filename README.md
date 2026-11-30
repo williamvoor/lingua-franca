@@ -103,6 +103,7 @@ git clone https://github.com/williamvoor/lingua-franca
 cd lingua-franca
 npm install
 npm test
+git config commit.template .gitmessage                    # commit message format
 node bin/lingua-franca.mjs link-skills --dry-run          # use the clone's skills: symlink them into ~/.agents/skills and ~/.claude/skills
 node bin/lingua-franca.mjs install-agents --link --dry-run  # use the clone's agents: symlink them to ./dist/
 ```

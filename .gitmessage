@@ -1,0 +1,20 @@
+
+# Subject: imperative mood, capitalised, no trailing period, <= 72 chars.
+#   Say what the change does: "Drop Copilot CLI support",
+#   not "Dropped ..." or "Fixes ...".
+#
+# Body (leave the second line blank): wrap at 72 chars.
+#   - Why: the problem or motivation; what was wrong or missing.
+#   - What: the behaviour that changes for users of the CLI or skills.
+#     Leave the line-by-line detail to the diff.
+#   - Trade-offs, follow-ups, or manual steps (e.g. rebuild dist/,
+#     re-run install-agents, remove a stale file by hand).
+#   - The spec revision and criteria IDs, if any:
+#     "SPEC adds revision 14 (C45-C47)."
+#
+# Footer (optional): issue refs and trailers, one per line.
+#   Fixes #12
+#   Co-authored-by: Name <email>
+#
+# Enable this template with:
+#   git config commit.template .gitmessage
