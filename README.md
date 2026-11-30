@@ -1,10 +1,10 @@
 # lingua-franca
 
-Skills and agent definitions for coding agents, written once and installed into any harness: Claude Code, Codex, Copilot CLI, [Pi](https://github.com/badlogic/pi-mono), and others that read `~/.agents/skills`.
+Skills and agent definitions for coding agents, written once and installed into any harness: Claude Code, Codex, [Pi](https://github.com/badlogic/pi-mono), and others that read `~/.agents/skills`.
 
-Every harness wants its sub-agents in its own format: Claude markdown, Codex TOML, Copilot `.agent.md`, Pi markdown with different fields. Keeping one copy per harness means the prompts drift. Here each role is written once and rendered for every harness, and the skills install through [skills.sh](https://skills.sh). The main skill is `crew`: the agent orchestrates cheap scouts, researchers, a builder and an adversarial refuter around a written spec, instead of doing everything in one context.
+Every harness wants its sub-agents in its own format: Claude markdown, Codex TOML, Pi markdown with different fields. Keeping one copy per harness means the prompts drift. Here each role is written once and rendered for every harness, and the skills install through [skills.sh](https://skills.sh). The main skill is `crew`: the agent orchestrates cheap scouts, researchers, a builder and an adversarial refuter around a written spec, instead of doing everything in one context.
 
-Agent definitions are rendered for Claude Code, Codex, Copilot CLI and Pi. Other harnesses that read `~/.agents/skills` get the skills only.
+Agent definitions are rendered for Claude Code, Codex and Pi. Other harnesses that read `~/.agents/skills` get the skills only.
 
 | Skill | What it does |
 |---|---|
@@ -19,21 +19,20 @@ Agent definitions are rendered for Claude Code, Codex, Copilot CLI and Pi. Other
 
 ## Roles
 
-| Agent | Claude model | Copilot tools | Pi tools | Use for |
-|---|---|---|---|---|
-| `scout` | haiku | read, execute | read, bash, grep, find, ls | Finds files, symbols, call sites. Reports `file:line`, never contents |
-| `researcher` | sonnet | read, search, execute, web | read, bash, grep, find, ls, web_search, fetch_content | Establishes facts from docs and source, tagged VERIFIED/UNVERIFIED |
-| `builder` | opus (low effort) | read, edit, search, execute | read, bash, edit, write, grep, find, ls | Implements a written spec and runs its tests; reports deviations and assumptions |
-| `refuter` | sonnet | read, search, execute | read, bash, grep, find, ls | Adversarial review of the diff against the spec |
-| `debugger` | opus | read, edit, search, execute | read, bash, edit, write, grep, find, ls | Root-causes bugs that survived two fix attempts |
+| Agent | Claude model | Pi tools | Use for |
+|---|---|---|---|
+| `scout` | haiku | read, bash, grep, find, ls | Finds files, symbols, call sites. Reports `file:line`, never contents |
+| `researcher` | sonnet | read, bash, grep, find, ls, web_search, fetch_content | Establishes facts from docs and source, tagged VERIFIED/UNVERIFIED |
+| `builder` | opus (low effort) | read, bash, edit, write, grep, find, ls | Implements a written spec and runs its tests; reports deviations and assumptions |
+| `refuter` | sonnet | read, bash, grep, find, ls | Adversarial review of the diff against the spec |
+| `debugger` | opus | read, bash, edit, write, grep, find, ls | Root-causes bugs that survived two fix attempts |
 
 Pipeline: locate → establish facts → write spec (`SPEC.md` + ADRs) → build → refute → triage. The target is one review and at most one fix round. The agent can start it on its own for a non-trivial change, or you can invoke it directly, for example `/crew implement rate limiting on the upload endpoint`.
 
 **Tool restriction caveats.**
-- On Codex, Copilot CLI and Pi, agents inherit the session's model.
+- On Codex and Pi, agents inherit the session's model.
 - Codex agent files cannot restrict tools or the sandbox, so every role can edit files there.
-- On Copilot CLI, read-only roles have no `edit` tool, but `execute` still allows writing through the shell.
-- On Pi, the same holds for `bash`.
+- On Pi, read-only roles have no `edit` tool, but `bash` still allows writing through the shell.
 
 ## Install
 
@@ -48,7 +47,7 @@ npx github:williamvoor/lingua-franca install
 
 `install` runs skills.sh to install the skills, then installs the agent definitions:
 
-- **On a terminal, without `--harness`:** skills.sh shows its own harness prompt, then `install` asks again which harnesses get the agent definitions (skills.sh doesn't report what was picked). In skills.sh's prompt, Codex, Copilot and Pi are always included; only Claude Code is optional.
+- **On a terminal, without `--harness`:** skills.sh shows its own harness prompt, then `install` asks again which harnesses get the agent definitions (skills.sh doesn't report what was picked). In skills.sh's prompt, Codex and Pi are always included; only Claude Code is optional.
 - **With `--harness`, or without a terminal:** the harnesses are picked once, from `--harness` or every detected harness, and passed to skills.sh.
 - **If skills.sh fails,** no agents are installed.
 - **Versions:** skills.sh is pinned to an exact version, and the skills come from the git tag matching the CLI's version (`v` + `version` in `package.json`), so pinning the CLI with `#vX.Y.Z` pins the skills too.
@@ -63,9 +62,9 @@ The two steps can also be run separately:
 npx skills add williamvoor/lingua-franca -g
 ```
 
-This uses [skills.sh](https://skills.sh). When it detects two or more harnesses it asks which to install into. With only one detected, or when run from inside an agent, it installs without asking. To choose up front, pass `-a`, for example `-a claude-code codex github-copilot pi`.
+This uses [skills.sh](https://skills.sh). When it detects two or more harnesses it asks which to install into. With only one detected, or when run from inside an agent, it installs without asking. To choose up front, pass `-a`, for example `-a claude-code codex pi`.
 
-skills.sh copies each skill's whole folder, including `crew/roles/` and `NOTICE.md`. With `-g`, it installs into `~/.agents/skills` (read by Codex, Pi and others), and links into `~/.claude/skills` for Claude Code and `~/.copilot/skills` for Copilot CLI.
+skills.sh copies each skill's whole folder, including `crew/roles/` and `NOTICE.md`. With `-g`, it installs into `~/.agents/skills` (read by Codex, Pi and others), and links into `~/.claude/skills` for Claude Code.
 
 ### Agent definitions (for `crew`)
 
@@ -74,7 +73,7 @@ npx github:williamvoor/lingua-franca install-agents --dry-run   # see what would
 npx github:williamvoor/lingua-franca install-agents
 ```
 
-This renders the five roles for Claude Code, Codex, Copilot CLI and Pi (`~/.claude/agents`, `~/.codex/agents`, `~/.copilot/agents`, `~/.pi/agent/agents`). On a terminal, it lists the harnesses whose config directory already exists and asks which to install into, even if only one is found and under `--dry-run`; nothing is selected by default. Without a terminal (a pipe, most agent shells) or with `CI` set, it installs into all detected harnesses. An agent whose shell is a pseudo-terminal should pass `--harness`, or it will wait at the prompt. Use `--harness claude,codex,copilot,pi` to skip the question, or to install into a harness that wasn't detected. Pin a version with `github:williamvoor/lingua-franca#vX.Y.Z`.
+This renders the five roles for Claude Code, Codex and Pi (`~/.claude/agents`, `~/.codex/agents`, `~/.pi/agent/agents`). On a terminal, it lists the harnesses whose config directory already exists and asks which to install into, even if only one is found and under `--dry-run`; nothing is selected by default. Without a terminal (a pipe, most agent shells) or with `CI` set, it installs into all detected harnesses. An agent whose shell is a pseudo-terminal should pass `--harness`, or it will wait at the prompt. Use `--harness claude,codex,pi` to skip the question, or to install into a harness that wasn't detected. Pin a version with `github:williamvoor/lingua-franca#vX.Y.Z`.
 
 Files this tool owns that already exist and differ are moved to `~/.lingua-franca-backup/<timestamp>-<pid>/` before being replaced; restore them by hand. Files with other names are never touched. `CLAUDE_CONFIG_DIR`, `CODEX_HOME` and `PI_CODING_AGENT_DIR` are ignored; everything goes under `$HOME`.
 
@@ -88,7 +87,7 @@ Without the agent definitions, `crew` still works: it reads the role files in it
 npx skills remove --global crew crew-handoff crew-takeover grilling grill-with-docs domain-modeling
 rm -f ~/.claude/agents/{scout,researcher,builder,refuter,debugger}.md
 rm -f ~/.codex/agents/{scout,researcher,builder,refuter,debugger}.toml
-rm -f ~/.copilot/agents/{scout,researcher,builder,refuter,debugger}.agent.md
+rm -f ~/.copilot/agents/{scout,researcher,builder,refuter,debugger}.agent.md   # left by v0.1.0, which supported Copilot CLI
 rm -f ~/.pi/agent/agents/{scout,researcher,builder,refuter,debugger}.md
 rm -rf ~/.lingua-franca-backup   # only once you no longer need the backups
 ```

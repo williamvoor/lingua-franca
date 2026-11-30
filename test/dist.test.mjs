@@ -22,7 +22,7 @@ test('C16 C43 build prunes files a previous build wrote and no role produces now
   assert.ok(fs.existsSync(path.join(cwd, 'dist', 'claude', 'scout.md')));
   assert.deepEqual(JSON.parse(fs.readFileSync(manifestPath, 'utf8')), first);
   assert.deepEqual([...first].sort(), first, 'manifest is sorted');
-  const onDisk = ['claude', 'codex', 'copilot', 'pi'].flatMap((h) => fs.readdirSync(path.join(cwd, 'dist', h)).map((f) => `${h}/${f}`)).sort();
+  const onDisk = ['claude', 'codex', 'pi'].flatMap((h) => fs.readdirSync(path.join(cwd, 'dist', h)).map((f) => `${h}/${f}`)).sort();
   assert.deepEqual(first, onDisk, 'manifest lists exactly the rendered files');
 });
 

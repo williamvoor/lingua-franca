@@ -7,7 +7,7 @@ Guidance for coding agents working in this repository.
 `lingua-franca`: skills and agent definitions for coding agents, written once and installed into any harness. Read `CONTEXT.md` for the vocabulary (Harness, Skill, Role, Agent definition, Shared skills directory), `SPEC.md` for the current plan and `docs/adr/` for decisions.
 
 - `skills/<name>/SKILL.md`: one folder per skill, with its reference files and its `NOTICE.md` beside it.
-- `skills/crew/roles/<role>.md`: the canonical role files. Frontmatter holds `name`, `description` and one block of native fields per harness (`claude:`, `codex:`, `copilot:`, `pi:`); the body is the prompt.
+- `skills/crew/roles/<role>.md`: the canonical role files. Frontmatter holds `name`, `description` and one block of native fields per harness (`claude:`, `codex:`, `pi:`); the body is the prompt.
 - `bin/`, `src/`: the Node CLI that renders roles into agent definitions and installs them.
 
 ## Commands
@@ -25,7 +25,7 @@ Run `npm test` after any change to skills, roles or the CLI.
 
 ## Lessons
 
-- **Use model aliases for Claude** (`opus`, `sonnet`, `haiku`), never exact model IDs. Leave Codex, Copilot and Pi models unset so they inherit.
+- **Use model aliases for Claude** (`opus`, `sonnet`, `haiku`), never exact model IDs. Leave Codex and Pi models unset so they inherit.
 - **A field absent from a harness block is not emitted.** Add a field only where that harness supports it.
 - **Codex cannot restrict an agent's tools or sandbox.** Its agent files ignore `sandbox_mode`; agents inherit the parent session. Don't pretend otherwise in docs.
 - **Don't point skills at user paths** like `~/.claude/agents/`; other harnesses and other users won't have them. Refer to files relative to the skill folder.

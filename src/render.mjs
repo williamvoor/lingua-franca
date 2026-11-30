@@ -6,7 +6,6 @@ function markdown(role, harness) {
 }
 
 export const renderClaude = (role) => markdown(role, 'claude');
-export const renderCopilot = (role) => markdown(role, 'copilot');
 export const renderPi = (role) => markdown(role, 'pi');
 
 const BARE_KEY = /^[A-Za-z0-9_-]+$/;
@@ -72,6 +71,5 @@ export function renderCodex(role) {
 export const TARGETS = {
   claude: { file: (n) => `${n}.md`, render: renderClaude },
   codex: { file: (n) => `${n}.toml`, render: renderCodex },
-  copilot: { file: (n) => `${n}.agent.md`, render: renderCopilot },
   pi: { file: (n) => `${n}.md`, render: renderPi },
 };

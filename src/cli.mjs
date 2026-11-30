@@ -11,10 +11,10 @@ export const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.
 
 // Config directory per harness, relative to $HOME; agents go in its agents/ subdirectory.
 // Pi's agent dir is ~/.pi/agent (PI_CODING_AGENT_DIR overrides it; not honoured here).
-const HARNESS_HOME = { claude: '.claude', codex: '.codex', copilot: '.copilot', pi: path.join('.pi', 'agent') };
+const HARNESS_HOME = { claude: '.claude', codex: '.codex', pi: path.join('.pi', 'agent') };
 
 // skills.sh agent names for our harnesses, and the repo it installs the skills from.
-const SKILLS_AGENT = { claude: 'claude-code', codex: 'codex', copilot: 'github-copilot', pi: 'pi' };
+const SKILLS_AGENT = { claude: 'claude-code', codex: 'codex', pi: 'pi' };
 // skills.sh is pinned exactly and bumped by hand. Skills come from the tag matching this
 // CLI's version, so a pinned CLI installs matching skills (the tag must exist).
 const SKILLS_REPO = 'williamvoor/lingua-franca';
@@ -25,11 +25,11 @@ const SKILLS_SOURCE = `${SKILLS_REPO}#v${VERSION}`;
 const USAGE = `usage: lingua-franca <command> [options]
 
 commands:
-  install [--harness claude,codex,copilot,pi] [--dry-run]
+  install [--harness claude,codex,pi] [--dry-run]
                                 install the skills (through skills.sh), then the agents;
                                 on a terminal without --harness, each step asks which harnesses
   build                         render agent definitions into ./dist/
-  install-agents [--link] [--harness claude,codex,copilot,pi] [--dry-run]
+  install-agents [--link] [--harness claude,codex,pi] [--dry-run]
                                 without --harness, on a terminal, asks which detected harnesses to use
   link-skills [--dry-run]       (dev) symlink skills/* into ~/.agents/skills and ~/.claude/skills
 `;

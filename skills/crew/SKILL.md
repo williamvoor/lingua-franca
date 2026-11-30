@@ -19,10 +19,10 @@ builds. If the task is unclear, ask the user before starting.
 | `refuter`    | mid (sonnet)           | Adversarially review the build against the spec.         |
 | `debugger`   | top (opus)             | Root-cause a bug that survived two ordinary fix attempts. |
 
-Models apply on Claude Code only; on Codex, Copilot CLI and Pi agents inherit the
-session's model. Codex cannot restrict tools or sandbox, so every role there can edit
-files. On Copilot CLI and Pi, read-only roles have no edit tool but can still write
-through the shell; Pi has named agents only with the pi-subagents package.
+Models apply on Claude Code only; on Codex and Pi agents inherit the session's model.
+Codex cannot restrict tools or sandbox, so every role there can edit files. On Pi,
+read-only roles have no edit tool but can still write through the shell; Pi has named
+agents only with the pi-subagents package.
 
 **Missing agents.** If the harness has no agent with a role's name, read the role's
 file next to this one (`roles/scout.md`, `roles/researcher.md`, `roles/builder.md`,

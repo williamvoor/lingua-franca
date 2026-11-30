@@ -89,10 +89,10 @@ test('C6 link-skills refuses when a destination dir is a symlink into the repo',
 
 test('C7 --link creates symlinks resolving into the repo dist', () => {
   const home = tmpHome(), root = fakeRoot(PACKAGE_ROOT);
-  const r = run(main, ['install-agents', '--link', '--harness', 'claude,codex,copilot,pi'], { home, root });
+  const r = run(main, ['install-agents', '--link', '--harness', 'claude,codex,pi'], { home, root });
   assert.equal(r.code, 0, r.err);
   for (const [h, d, f] of [['claude', '.claude', 'scout.md'], ['codex', '.codex', 'scout.toml'],
-    ['copilot', '.copilot', 'scout.agent.md'], ['pi', '.pi/agent', 'scout.md']]) {
+    ['pi', '.pi/agent', 'scout.md']]) {
     const t = path.join(home, d, 'agents', f);
     assert.ok(fs.lstatSync(t).isSymbolicLink());
     assert.equal(fs.realpathSync(t), path.join(root, 'dist', h, f));
@@ -112,7 +112,7 @@ test('C8 --dry-run changes nothing on disk (home and repo)', () => {
   fs.mkdirSync(path.join(home, '.codex'));
   const before = snapshot(home), rootBefore = snapshot(root);
   for (const argv of [['link-skills', '--dry-run'], ['install-agents', '--dry-run'], ['install-agents', '--link', '--dry-run'],
-    ['install-agents', '--harness', 'copilot', '--dry-run']]) {
+    ['install-agents', '--harness', 'pi', '--dry-run']]) {
     const r = run(main, argv, { home, root });
     assert.equal(r.code, 0, `${argv}: ${r.err}`);
     assert.ok(r.out.length > 0);
@@ -167,15 +167,25 @@ const installed = (home) => ['.claude', '.codex', '.copilot', path.join('.pi', '
 
 test('C21 picker lists only detected harnesses and installs the chosen ones', () => {
   const home = homeWith('.claude', '.codex', '.copilot');
-  const { ask, prompts } = askWith('1,3');
+  const { ask, prompts } = askWith('1,2');
   const r = run(main, ['install-agents'], { home, ask });
   assert.equal(r.code, 0, r.err);
   assert.match(r.out, /1\) claude/);
   assert.match(r.out, /2\) codex/);
-  assert.match(r.out, /3\) copilot/);
+  assert.doesNotMatch(r.out, /copilot/);
   assert.doesNotMatch(r.out, /\d\) pi/);
   assert.equal(prompts.length, 1);
-  assert.deepEqual(installed(home), ['.claude', '.copilot']);
+  assert.deepEqual(installed(home), ['.claude', '.codex']);
+  assert.deepEqual(fs.readdirSync(path.join(home, '.copilot')), [], '.copilot untouched');
+});
+
+test('C45 copilot is not a harness', () => {
+  const home = homeWith('.copilot');
+  const before = snapshot(home);
+  const r = run(main, ['install-agents', '--harness', 'copilot', '--dry-run'], { home });
+  assert.notEqual(r.code, 0);
+  assert.match(r.err, /unknown harness "copilot"/);
+  assert.deepEqual(snapshot(home), before);
 });
 
 test('C21 picker accepts names and "all"', () => {
@@ -290,10 +300,21 @@ const SKILLS_CMD = [...SKILLS_BASE, '-y'];
 test('C27 install runs skills.sh with mapped agents, then installs agents into the same harnesses', () => {
   const home = homeWith('.claude', '.codex', '.copilot', path.join('.pi', 'agent'));
   const { exec, calls } = execWith(0);
-  const r = run(main, ['install', '--harness', 'claude,copilot,pi'], { home, exec });
+  const r = run(main, ['install', '--harness', 'claude,codex,pi'], { home, exec });
   assert.equal(r.code, 0, r.err);
-  assert.deepEqual(calls, [[...SKILLS_CMD, '-a', 'claude-code', '-a', 'github-copilot', '-a', 'pi']]);
-  assert.deepEqual(installed(home), ['.claude', '.copilot', path.join('.pi', 'agent')]);
+  assert.deepEqual(calls, [[...SKILLS_CMD, '-a', 'claude-code', '-a', 'codex', '-a', 'pi']]);
+  assert.ok(!calls.flat().includes('github-copilot'));
+  assert.deepEqual(installed(home), ['.claude', '.codex', path.join('.pi', 'agent')]);
+});
+
+test('C27 install without --harness or a terminal ignores a detected ~/.copilot', () => {
+  const home = homeWith('.claude', '.copilot');
+  const { exec, calls } = execWith(0);
+  const r = run(main, ['install'], { home, exec });
+  assert.equal(r.code, 0, r.err);
+  assert.deepEqual(calls, [[...SKILLS_CMD, '-a', 'claude-code']]);
+  assert.ok(!fs.existsSync(path.join(home, '.copilot', 'agents')));
+  assert.deepEqual(installed(home), ['.claude']);
 });
 
 test('C27 install on a terminal lets skills.sh prompt, then asks for the agents', () => {

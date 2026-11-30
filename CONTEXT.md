@@ -5,7 +5,7 @@ Skills and agent definitions, written once and installed into several coding-age
 ## Language
 
 **Harness**:
-A coding-agent program that loads skills and agent definitions (Claude Code, Codex, Copilot CLI, Pi, and others that read the shared skills directory).
+A coding-agent program that loads skills and agent definitions (Claude Code, Codex, Pi, and others that read the shared skills directory).
 _Avoid_: tool, client, IDE
 
 **Skill**:
@@ -21,5 +21,5 @@ A role rendered into one harness's own sub-agent format.
 _Avoid_: subagent file
 
 **Shared skills directory**:
-`~/.agents/skills`, where skills.sh installs global skills. Codex and Pi read it directly; Claude Code and Copilot CLI get links in `~/.claude/skills` and `~/.copilot/skills`.
+`~/.agents/skills`, where skills.sh installs global skills. Codex and Pi read it directly; Claude Code gets links in `~/.claude/skills`.
 _Avoid_: common folder
