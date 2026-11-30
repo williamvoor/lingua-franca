@@ -2,7 +2,7 @@
 
 > **Design log.** This file is the working spec and change history of the repo, kept as written; earlier sections can lag the code, and later revisions override them. For how things work today, read the [README](README.md) and [AGENTS.md](AGENTS.md).
 
-Status: built, revision 3. Amended during the build (see "Build amendments"). Revisions 4–12 are specified at the end.
+Status: built, revision 3. Amended during the build (see "Build amendments"). Revisions 4–13 are specified at the end.
 
 ## Goal
 
@@ -401,3 +401,53 @@ Now a change can have **milestones**, with one rule for when to split, and every
 
 - D6 **The stop applies to self-builds too.** The spec is the contract either way; gating only the builder would let a small change skip review.
 - D7 The between-milestones stop (38) is unchanged; approving the spec does not approve running through milestones.
+
+## Revision 13: install hardening before going public
+
+A pre-publication review found three risks in the CLI. `install` runs whatever `skills` 1.x is newest (`npx --yes skills@1`), and fetches skills from the default branch even when the CLI is pinned to a tag (`src/cli.mjs:18,183`). Role names are not validated, so a name like `../../.ssh/x` would write outside the agents directory; the only guard is "under `$HOME`" (`src/install.mjs:50`). `build` deletes every file in `./dist/<harness>/` that no role produces, including files it never wrote (`src/cli.mjs:57`).
+
+### Files
+
+| Path | Change |
+|---|---|
+| `src/cli.mjs:18,176-199` | Exact `skills` version; source `williamvoor/lingua-franca#v<version>`, the version read from the CLI's own `package.json` |
+| `src/frontmatter.mjs:17-30` | Validate `name` |
+| `src/install.mjs:48-71` | `apply` also asserts each target is directly inside its own directory |
+| `src/cli.mjs:44-66` | `build` writes a manifest and prunes only files it lists |
+| `test/install.test.mjs`, `test/frontmatter.test.mjs`, `test/dist.test.mjs` | Tests below; update the existing `SKILLS_BASE` and C16 |
+| `README.md` | Install section: skills come from the tag matching the CLI version |
+
+### Behavior
+
+43. `install` runs `npx --yes skills@1.9.1 add williamvoor/lingua-franca#v<version> -g --skill '*'` (plus `-y -a …` as before), where `<version>` is `version` from the `package.json` beside `src/`. The dry run prints that command.
+44. `parseRole` rejects a `name` that doesn't match `^[a-z0-9][a-z0-9-]*$`, with `<source>: frontmatter field "name" must match ^[a-z0-9][a-z0-9-]*$`. `loadRoles` fails before anything is written.
+45. `apply` refuses (throws, before any action) when an action's target is not directly inside its `dir`, whatever `$HOME` allows. This guards callers that skip `parseRole`.
+46. `build` writes `dist/.lingua-franca-manifest.json`: a sorted JSON array of the paths it wrote, relative to `dist/`. Before writing, it deletes only files listed in the previous manifest that the current render doesn't produce. With no manifest, it deletes nothing. Files it never wrote, in any `dist/` subdirectory, are never deleted. Manifest entries not shaped `<harness>/<file>`, or not naming a regular file, are ignored, so a hand-edited manifest can't make `build` delete a directory, leave `dist/`, or crash.
+
+### Criteria → tests
+
+| # | Criterion | Test | Expected |
+|---|---|---|---|
+| C39 | `install --dry-run` prints the pinned version and the tag ref from `package.json` | `test/install.test.mjs` (updated `SKILLS_BASE` and C27) | `would run: npx --yes skills@1.9.1 add williamvoor/lingua-franca#v0.1.0 -g --skill '*' …` |
+| C40 | A role named `../x`, `X`, `a/b` or `-a` is rejected; `scout` and `crew-x` pass | `test/frontmatter.test.mjs` "C40 role name is a safe slug" | throws with the message in 44; valid names parse |
+| C41 | `apply` with name `../escape.md` throws and writes nothing anywhere | `test/install.test.mjs` "C41 apply refuses a target outside its dir" | throws `refusing to touch`; no file created in the home dir |
+| C42 | `build` keeps a foreign `dist/claude/mine.md` and `dist/other/keep.txt` | `test/dist.test.mjs` "C42 build leaves files it didn't write" | both files still exist after build |
+| C43 | A file a previous build wrote (listed in the manifest) and no longer rendered is pruned | `test/dist.test.mjs` C16 (rewritten) | the stale file is gone; the manifest lists exactly the current renders |
+| C44 | Malformed manifest entries (a directory, `../x`, an absolute path, a non-harness dir, a non-string) are ignored | `test/dist.test.mjs` "C44 build ignores malformed manifest entries" | build exits 0; none of those paths is deleted |
+
+### Decisions and non-goals
+
+- D8 **Skills come from the tag `v<package.json version>`.** The CLI and the skills it installs then always match. Cost: the tag must exist before anyone runs that version, so bump `version` and push the tag together (AGENTS.md: "Releases are git tags"). Running the CLI from a commit whose version is untagged makes skills.sh fail, and `install` stops before agents, as it already does on a skills.sh failure. `v0.1.0` must be tagged before the repo goes public.
+- D9 **`skills` is pinned exactly (`1.9.1`)** and bumped by hand. `owner/repo#ref` is parsed by `parseFragmentRef` in skills 1.9.1 (researcher, verified in its source).
+- D10 **A manifest, not a refusal,** for `build`. Existing clones have no manifest, so their first build prunes nothing; stale files from before stay until removed by hand. That is preferred over refusing to build.
+- Not done: `link-skills` (dev only, installs from the clone), `HOME` validation, backup cleanup, `PI_CODING_AGENT_DIR`.
+
+### Done when
+
+- `npm test` exits 0 with `fail 0`; the pass count rises from 53 by the new tests.
+- `node bin/lingua-franca.mjs install --harness claude --dry-run` prints the C39 command.
+- `node bin/lingua-franca.mjs build` twice in the repo leaves `dist/.lingua-franca-manifest.json` and the same files.
+
+### Revisions
+
+- 2026-11-30: refuter review. Behavior 46 now ignores malformed manifest entries (they could crash `build` or prune partway), and the Files row for `apply` no longer claims a backup check that Behavior 45 never asked for. IDs added: C44.

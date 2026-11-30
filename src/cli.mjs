@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseRole, HARNESSES } from './frontmatter.mjs';
 import { TARGETS } from './render.mjs';
-import { plan, apply } from './install.mjs';
+import { plan, apply, assertUnder } from './install.mjs';
 
 export const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -15,7 +15,12 @@ const HARNESS_HOME = { claude: '.claude', codex: '.codex', copilot: '.copilot', 
 
 // skills.sh agent names for our harnesses, and the repo it installs the skills from.
 const SKILLS_AGENT = { claude: 'claude-code', codex: 'codex', copilot: 'github-copilot', pi: 'pi' };
-const SKILLS_SOURCE = 'williamvoor/lingua-franca';
+// skills.sh is pinned exactly and bumped by hand. Skills come from the tag matching this
+// CLI's version, so a pinned CLI installs matching skills (the tag must exist).
+const SKILLS_REPO = 'williamvoor/lingua-franca';
+const SKILLS_PKG = 'skills@1.9.1';
+const VERSION = JSON.parse(fs.readFileSync(path.join(PACKAGE_ROOT, 'package.json'), 'utf8')).version;
+const SKILLS_SOURCE = `${SKILLS_REPO}#v${VERSION}`;
 
 const USAGE = `usage: lingua-franca <command> [options]
 
@@ -41,26 +46,44 @@ function renderAll(root) {
   return HARNESSES.flatMap((h) => roles.map((role) => ({ harness: h, file: TARGETS[h].file(role.name), content: TARGETS[h].render(role) })));
 }
 
-const listFiles = (dir) => { try { return fs.readdirSync(dir); } catch { return []; } };
+const MANIFEST = '.lingua-franca-manifest.json';
+
+function readManifest(outDir) {
+  try {
+    const list = JSON.parse(fs.readFileSync(path.join(outDir, MANIFEST), 'utf8'));
+    return Array.isArray(list) ? list.filter((f) => typeof f === 'string') : [];
+  } catch { return []; }
+}
 
 /**
- * Render every role for every harness into outDir/<harness>/, and delete files there that
- * no role produces. Returns the written paths.
+ * Render every role for every harness into outDir/<harness>/. Files the previous build wrote
+ * (listed in outDir's manifest) that no role produces now are deleted; nothing else is.
+ * Returns the written paths.
  */
 export function build(root, outDir) {
   const renders = renderAll(root);
-  const written = [];
-  for (const h of HARNESSES) {
-    const dir = path.join(outDir, h);
-    fs.mkdirSync(dir, { recursive: true });
-    const keep = new Set(renders.filter((r) => r.harness === h).map((r) => r.file));
-    for (const f of listFiles(dir)) if (!keep.has(f)) fs.rmSync(path.join(dir, f), { recursive: true, force: true });
+  const current = renders.map((r) => `${r.harness}/${r.file}`).sort();
+  const keep = new Set(current);
+  // Only entries shaped <harness>/<file> that are regular files are pruned; anything else
+  // (hand-edited, a directory, a path escaping dist/) is ignored.
+  const stale = readManifest(outDir).filter((f) => {
+    const [h, file, ...rest] = f.split('/');
+    if (keep.has(f) || !HARNESSES.includes(h) || !file || rest.length || file === '.' || file === '..') return false;
+    try { return fs.lstatSync(path.join(outDir, f)).isFile(); } catch { return false; }
+  });
+  for (const f of stale) {
+    const p = path.join(outDir, f);
+    assertUnder(outDir, p);
+    fs.rmSync(p, { force: true });
   }
+  const written = [];
   for (const r of renders) {
     const p = path.join(outDir, r.harness, r.file);
+    fs.mkdirSync(path.dirname(p), { recursive: true });
     fs.writeFileSync(p, r.content);
     written.push(p);
   }
+  fs.writeFileSync(path.join(outDir, MANIFEST), JSON.stringify(current, null, 2) + '\n');
   return written;
 }
 
@@ -180,7 +203,7 @@ function install(opts, { home, root, log, ask, exec }) {
   if (harnesses?.length === 0) return 0;
   const dry = opts.dryRun ? ' (dry run: nothing changed)' : '';
   log('==> Installing skills (via skills.sh)');
-  const args = ['--yes', 'skills@1', 'add', SKILLS_SOURCE, '-g', '--skill', '*'];
+  const args = ['--yes', SKILLS_PKG, 'add', SKILLS_SOURCE, '-g', '--skill', '*'];
   if (!interactive) args.push('-y', ...harnesses.flatMap((h) => ['-a', SKILLS_AGENT[h]]));
   if (opts.dryRun) log(`would run: npx ${args.map((a) => (a === '*' ? "'*'" : a)).join(' ')}`);
   else {

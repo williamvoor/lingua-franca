@@ -282,7 +282,9 @@ const execWith = (status = 0) => {
 // Role names straight from the role files, so adding a role doesn't break these tests.
 const ROLE_LIST = fs.readdirSync(path.join(PACKAGE_ROOT, 'skills', 'crew', 'roles'))
   .filter((f) => f.endsWith('.md')).map((f) => f.slice(0, -3)).sort().join(', ');
-const SKILLS_BASE = ['npx', '--yes', 'skills@1', 'add', 'williamvoor/lingua-franca', '-g', '--skill', '*'];
+// C39: skills.sh pinned exactly; skills from the tag matching the CLI's own version.
+const VERSION = JSON.parse(fs.readFileSync(path.join(PACKAGE_ROOT, 'package.json'), 'utf8')).version;
+const SKILLS_BASE = ['npx', '--yes', 'skills@1.9.1', 'add', `williamvoor/lingua-franca#v${VERSION}`, '-g', '--skill', '*'];
 const SKILLS_CMD = [...SKILLS_BASE, '-y'];
 
 test('C27 install runs skills.sh with mapped agents, then installs agents into the same harnesses', () => {
@@ -368,7 +370,7 @@ test('C27 install --dry-run prints the skills.sh command and writes nothing', ()
   const r = run(main, ['install', '--harness', 'claude', '--dry-run'], { home, exec });
   assert.equal(r.code, 0, r.err);
   assert.deepEqual(calls, []);
-  assert.match(r.out, /would run: npx --yes skills@1 add williamvoor\/lingua-franca -g --skill '\*' -y -a claude-code/);
+  assert.ok(r.out.includes(`would run: npx --yes skills@1.9.1 add williamvoor/lingua-franca#v${VERSION} -g --skill '*' -y -a claude-code`), r.out);
   assert.match(r.out, /\.claude\/agents\/scout\.md/);
   assert.ok(r.out.indexOf('would run:') < r.out.indexOf('scout.md'), 'skills step comes first');
   const steps = r.out.split('\n').filter((l) => l.startsWith('==> '));
@@ -380,4 +382,17 @@ test('C27 install rejects --link', () => {
   const r = run(main, ['install', '--link'], { home: tmpHome(), exec: execWith(0).exec });
   assert.equal(r.code, 1);
   assert.match(r.err, /install does not take --link/);
+});
+
+test('C41 apply refuses a target outside its dir, before any action', () => {
+  const home = tmpHome();
+  const dir = path.join(home, '.claude', 'agents');
+  const before = snapshot(home);
+  const actions = plan([
+    { dir, name: 'ok.md', want: { kind: 'file', content: 'x' } },
+    { dir, name: '../escape.md', want: { kind: 'file', content: 'x' } },
+  ]);
+  assert.throws(() => apply(actions, { home }), /refusing to touch/);
+  assert.deepEqual(snapshot(home), before);
+  assert.ok(!fs.existsSync(path.join(home, '.claude', 'escape.md')));
 });

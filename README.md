@@ -51,7 +51,7 @@ npx github:williamvoor/lingua-franca install
 - **On a terminal, without `--harness`:** skills.sh shows its own harness prompt, then `install` asks again which harnesses get the agent definitions (skills.sh doesn't report what was picked). In skills.sh's prompt, Codex, Copilot and Pi are always included; only Claude Code is optional.
 - **With `--harness`, or without a terminal:** the harnesses are picked once, from `--harness` or every detected harness, and passed to skills.sh.
 - **If skills.sh fails,** no agents are installed.
-- **Versions:** the skills always come from the default branch, even if you pin the CLI with `#vX.Y.Z`.
+- **Versions:** skills.sh is pinned to an exact version, and the skills come from the git tag matching the CLI's version (`v` + `version` in `package.json`), so pinning the CLI with `#vX.Y.Z` pins the skills too.
 
 `npx skills add` on its own installs only the skills; skills.sh has no post-install hook.
 

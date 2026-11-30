@@ -18,3 +18,11 @@ test('C1 rejects a file with no frontmatter and a non-map harness block', () => 
   assert.throws(() => parseRole('no fence'), /frontmatter/);
   assert.throws(() => parseRole('---\nname: n\ndescription: d\ncodex: [1]\n---\n'), /must be a map/);
 });
+
+test('C40 role name is a safe slug', () => {
+  const role = (n) => `---\nname: ${JSON.stringify(n)}\ndescription: d\n---\nb`;
+  for (const bad of ['../x', 'X', 'a/b', '-a', '../../.ssh/x', 'a b', 'a.md']) {
+    assert.throws(() => parseRole(role(bad), 'r.md'), /r\.md: frontmatter field "name" must match \^\[a-z0-9\]\[a-z0-9-\]\*\$/, bad);
+  }
+  for (const ok of ['scout', 'crew-x', '0a']) assert.equal(parseRole(role(ok)).name, ok);
+});

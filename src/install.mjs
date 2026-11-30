@@ -46,8 +46,14 @@ export function plan(items) {
 
 /** Apply a plan. Logs each action through `log`. With dryRun nothing changes on disk. */
 export function apply(actions, { home, dryRun = false, log = () => {}, backupDir = backupRoot(home) }) {
+  // Check every target before acting on any: each must sit directly inside its own dir.
   for (const a of actions) {
     assertUnder(home, a.target);
+    if (path.dirname(path.resolve(a.target)) !== path.resolve(a.dir)) {
+      throw new Error(`refusing to touch ${a.target}: outside ${a.dir}`);
+    }
+  }
+  for (const a of actions) {
     // Reclassify right before acting: an earlier action may have changed this path,
     // e.g. when two destination directories are aliases of each other.
     if (!dryRun) a.state = classify(a.target, a.want);

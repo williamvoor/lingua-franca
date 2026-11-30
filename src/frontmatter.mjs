@@ -12,6 +12,7 @@ export function parseFrontmatter(text) {
 }
 
 export const HARNESSES = ['claude', 'codex', 'copilot', 'pi'];
+const NAME = /^[a-z0-9][a-z0-9-]*$/;
 
 /** Parse a role file: name and description are required; harness blocks are optional maps. */
 export function parseRole(text, source = 'role') {
@@ -21,6 +22,8 @@ export function parseRole(text, source = 'role') {
       throw new Error(`${source}: frontmatter field "${key}" is required`);
     }
   }
+  // The name becomes a file name in each harness's agents dir, so it must be a plain slug.
+  if (!NAME.test(data.name)) throw new Error(`${source}: frontmatter field "name" must match ${NAME.source}`);
   for (const h of HARNESSES) {
     const block = data[h];
     if (block != null && (typeof block !== 'object' || Array.isArray(block))) {
