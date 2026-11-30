@@ -71,6 +71,12 @@ rediscovered at the next agent's price.
    trade-offs, scope), run the `grill-with-docs` skill before writing the spec,
    yourself in the main session and never in a sub-agent, and record the outcomes under Decisions. Without that skill,
    ask directly. Skip it when the code or the request resolves the ambiguity.
+
+   **Stop for approval.** Show the user the spec (its path, or the short spec inline)
+   and wait for an explicit go-ahead before step 4, whoever builds. Asking for the
+   change, picking an item, or answering grilling questions is not approval of the
+   spec. Skip the stop only if the user said, in this session, to build without
+   reviewing the spec. If they ask for changes, amend and stop again.
 4. **Build** — choose the builder by size, not because a spec exists. The builder
    re-reads every existing file you have read; new code costs it nothing. Delegate to
    `builder` only if at least one holds:

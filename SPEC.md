@@ -380,3 +380,22 @@ Now a change can have **milestones**, with one rule for when to split, and every
 - A refuter pass over the diff in `skills/crew/` finds no gap in C33–C37.
 - `wc -w skills/crew/SKILL.md skills/crew/SPEC-FORMAT.md skills/crew/roles/*.md` totals under the 6,112 words before this change.
 - `node bin/lingua-franca.mjs build` succeeds, so `dist/` carries the role changes.
+
+## Revision 12: `crew` waits for spec approval
+
+`crew` went from writing a spec straight to building it, including delegating to the builder. Nothing told it to stop, and since Revision 9 it can start without being asked, so a change could be specced and built with no user review.
+
+### Behavior
+
+42. After step 3, the orchestrator shows the user the spec (path or inline short spec) and waits for an explicit go-ahead before step 4, whether it or the builder builds. The request itself, a takeover pick, or grilling answers are not approval. The stop is skipped only when the user said, in the session, to build without reviewing the spec. Requested changes amend the spec, then it stops again.
+
+### Criteria → tests
+
+| # | Criterion | Test | Expected |
+|---|---|---|---|
+| C38 | `SKILL.md` step 3 ends with the approval stop in 42 | None: skill wording, checked by review (per Revision 10) | refuter finds no gap |
+
+### Decisions and non-goals
+
+- D6 **The stop applies to self-builds too.** The spec is the contract either way; gating only the builder would let a small change skip review.
+- D7 The between-milestones stop (38) is unchanged; approving the spec does not approve running through milestones.
