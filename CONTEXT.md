@@ -1,11 +1,11 @@
 # lingua-franca
 
-Personal skills and agent definitions, written once and installed into several coding-agent harnesses.
+Skills and agent definitions, written once and installed into several coding-agent harnesses.
 
 ## Language
 
 **Harness**:
-A coding-agent program that loads skills and agent definitions (Claude Code, Codex, Gemini CLI, Cursor, OpenCode, Copilot CLI).
+A coding-agent program that loads skills and agent definitions (Claude Code, Codex, Copilot CLI, Pi, and others that read the shared skills directory).
 _Avoid_: tool, client, IDE
 
 **Skill**:
@@ -21,5 +21,5 @@ A role rendered into one harness's own sub-agent format.
 _Avoid_: subagent file
 
 **Shared skills directory**:
-`~/.agents/skills`, read directly by most harnesses but not by Claude Code.
+`~/.agents/skills`, where skills.sh installs global skills. Codex and Pi read it directly; Claude Code and Copilot CLI get links in `~/.claude/skills` and `~/.copilot/skills`.
 _Avoid_: common folder

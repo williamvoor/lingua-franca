@@ -1,10 +1,12 @@
 # SPEC: restructure into `lingua-franca`, a harness-neutral skills repo
 
-Status: built, revision 3. Amended during the build (see "Build amendments"). Revisions 4 (keeping `dist/` fresh), 5 (choosing harnesses at install time), 6 (one install command) and 7 (skills.sh's own prompt) are specified at the end.
+> **Design log.** This file is the working spec and change history of the repo, kept as written; earlier sections can lag the code, and later revisions override them. For how things work today, read the [README](README.md) and [AGENTS.md](AGENTS.md).
+
+Status: built, revision 3. Amended during the build (see "Build amendments"). Revisions 4–12 are specified at the end.
 
 ## Goal
 
-Skills and agent definitions are written once. The skills install into Claude Code, Codex and Copilot CLI. Gemini CLI, Cursor and OpenCode should pick them up from the shared skills directory [UNVERIFIED, see Known unknowns]. Agent definitions are rendered for Claude Code, Codex and Copilot CLI only. The repo is public on GitHub as `lingua-franca`. Only macOS and Linux are supported.
+Skills and agent definitions are written once. The skills install into Claude Code, Codex and Copilot CLI. Gemini CLI, Cursor and OpenCode should pick them up from the shared skills directory [UNVERIFIED, see Known unknowns]. Agent definitions are rendered for Claude Code, Codex and Copilot CLI only (Pi was added later). The repo is public on GitHub as `lingua-franca`. Only macOS and Linux are supported.
 
 ## Step 0 (before any change)
 

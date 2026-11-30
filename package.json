@@ -2,12 +2,42 @@
   "name": "lingua-franca",
   "version": "0.1.0",
   "description": "Harness-neutral skills and agent definitions for coding agents",
+  "keywords": [
+    "agent-skills",
+    "claude-code",
+    "codex",
+    "copilot-cli",
+    "pi",
+    "subagents",
+    "skills"
+  ],
+  "homepage": "https://github.com/williamvoor/lingua-franca#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/williamvoor/lingua-franca.git"
+  },
+  "bugs": "https://github.com/williamvoor/lingua-franca/issues",
   "license": "MIT",
   "type": "module",
-  "bin": { "lingua-franca": "bin/lingua-franca.mjs" },
-  "files": ["bin", "src", "skills", "NOTICE.md"],
-  "engines": { "node": ">=22" },
-  "scripts": { "test": "node --test \"test/**/*.test.mjs\"" },
-  "dependencies": { "yaml": "^2.8.1" },
-  "devDependencies": { "smol-toml": "^1.4.2" }
+  "bin": {
+    "lingua-franca": "bin/lingua-franca.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "skills",
+    "NOTICE.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.mjs\""
+  },
+  "dependencies": {
+    "yaml": "^2.8.1"
+  },
+  "devDependencies": {
+    "smol-toml": "^1.4.2"
+  }
 }
